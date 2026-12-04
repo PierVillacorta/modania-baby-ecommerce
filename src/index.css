@@ -1,0 +1,14 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Playfair+Display:ital,wght@0,600..700;1,600..700&display=swap');
+@import "tailwindcss";
+@plugin "daisyui";
+
+@theme {
+  --color-pink-baby: #D98A96;
+  --color-crema: #FDF6F5;
+  --color-taupe-baby: #6E564F;
+  --color-taupe-dark: #54403A;
+  --color-pink-hover: #E598A3;
+
+  --font-inter: "Inter", sans-serif;
+  --font-serif-baby: "Playfair Display", serif;
+}
