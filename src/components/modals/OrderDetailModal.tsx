@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { useOrderStore } from "../../store/orderStore";
 import { OrderStatusBadge } from "../OrderStatusBadge";
 import { formatCLP, formatDate } from "../../utils/format";
-import type { Order } from "../../types/types";
+import { useAuthStore } from "../../store/authStore";
+import { useProductStore } from "../../store/productStore";
+import type { Order, OrderStatus } from "../../types/types";
 
 const EMBALAJE_SHALOM = 3;
 
@@ -12,10 +14,17 @@ type OrderProps = {
 };
 
 export const OrderDetailModal = ({ orderId, onClose }: OrderProps) => {
-  const { fetchOrder } = useOrderStore();
+  const { fetchOrder, updateOrderStatus } = useOrderStore();
+  const { user } = useAuthStore();
+  const { fetchProducts } = useProductStore();
+
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
+
+  const isStaff = user?.role === "ADMIN" || user?.role === "SELLER";
 
   useEffect(() => {
     if (orderId === null) return;
@@ -23,6 +32,7 @@ export const OrderDetailModal = ({ orderId, onClose }: OrderProps) => {
     let cancelled = false;
     setOrder(null);
     setError(null);
+    setStatusError(null);
     setCopied(false);
 
     fetchOrder(orderId).then((result) => {
@@ -63,6 +73,23 @@ export const OrderDetailModal = ({ orderId, onClose }: OrderProps) => {
     navigator.clipboard.writeText(ficha);
     setCopied(true);
     setTimeout(() => setCopied(false), 2200);
+  };
+
+  const handleStatusChange = async (newStatus: OrderStatus) => {
+    if (!order || updatingStatus) return;
+    setUpdatingStatus(true);
+    setStatusError(null);
+
+    const res = await updateOrderStatus(order.order_id, newStatus);
+    setUpdatingStatus(false);
+
+    if (!res.success) {
+      setStatusError(res.message);
+      return;
+    }
+
+    setOrder(res.data);
+    fetchProducts();
   };
 
   return (
@@ -205,7 +232,7 @@ export const OrderDetailModal = ({ orderId, onClose }: OrderProps) => {
                       colSpan={3}
                       className="pt-3 text-right font-bold uppercase text-xs tracking-wider text-taupe-dark"
                     >
-                      Total pagado
+                      Total
                     </td>
                     <td className="pt-3 text-right text-xl font-extrabold text-taupe-dark">
                       {formatCLP(order.total)}
@@ -217,9 +244,46 @@ export const OrderDetailModal = ({ orderId, onClose }: OrderProps) => {
           </>
         )}
 
-        <div className="modal-action mt-6">
+        {statusError && (
+          <p className="mt-4 rounded-xl bg-red-50 border border-red-200 p-3 text-red-600 text-xs font-semibold">
+            {statusError}
+          </p>
+        )}
+
+        <div className="modal-action mt-6 flex flex-wrap items-center justify-between gap-3">
+          {order && isStaff && (
+            <div className="flex flex-wrap items-center gap-2">
+              {order.status !== "PAID" && (
+                <button
+                  type="button"
+                  disabled={updatingStatus}
+                  onClick={() => handleStatusChange("PAID")}
+                  className="px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold uppercase tracking-wide cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  {updatingStatus
+                    ? "Actualizando..."
+                    : "✅ Confirmar Pago (Descontar Stock)"}
+                </button>
+              )}
+
+              {order.status !== "CANCELLED" && (
+                <button
+                  type="button"
+                  disabled={updatingStatus}
+                  onClick={() => handleStatusChange("CANCELLED")}
+                  className="px-4 py-2.5 rounded-full border border-red-300 text-red-700 hover:bg-red-50 text-xs font-bold uppercase tracking-wide cursor-pointer transition-colors disabled:opacity-50"
+                >
+                  {order.status === "PAID"
+                    ? "Anular y Devolver Stock"
+                    : "Anular Pedido"}
+                </button>
+              )}
+            </div>
+          )}
+
           <button
-            className="px-6 py-2.5 rounded-full bg-taupe-baby text-crema hover:bg-taupe-dark text-xs font-bold uppercase tracking-wide cursor-pointer transition-colors"
+            type="button"
+            className="ml-auto px-6 py-2.5 rounded-full bg-taupe-baby text-crema hover:bg-taupe-dark text-xs font-bold uppercase tracking-wide cursor-pointer transition-colors"
             onClick={onClose}
           >
             Cerrar

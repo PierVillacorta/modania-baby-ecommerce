@@ -18,7 +18,6 @@ export const Navbar = () => {
     { to: "/offers", label: "Ofertas" },
     { to: "/about", label: "Nosotros" },
     { to: "/blogs", label: "Blog" },
-    ...(user ? [{ to: "/my-orders", label: "Órdenes" }] : []),
     ...(isStaff
       ? [{ to: "/admin", label: user.role === "ADMIN" ? "Admin" : "Panel" }]
       : []),
@@ -46,9 +45,9 @@ export const Navbar = () => {
           </div>
         </Link>
 
-        {/* Links de Navegación Centrales en una sola fila */}
+        {/* Links de Navegación Centrales */}
         <nav className="flex-1 flex justify-center px-2">
-          <ul className="flex flex-wrap md:flex-nowrap justify-center items-center gap-4 lg:gap-5 xl:gap-7">
+          <ul className="flex flex-wrap md:flex-nowrap justify-center items-center gap-4 lg:gap-6 xl:gap-8">
             {links.map(({ to, label }) => (
               <li key={to}>
                 <NavLink
@@ -66,7 +65,7 @@ export const Navbar = () => {
           </ul>
         </nav>
 
-        {/* Sección Derecha: Carrito + Perfil/Auth */}
+        {/* Sección Derecha: Carrito (+ Sesión solo si el staff inició sesión) */}
         <div className="shrink-0 flex items-center gap-3 lg:gap-4">
           <Link
             to="/cart"
@@ -94,10 +93,10 @@ export const Navbar = () => {
             )}
           </Link>
 
-          {user ? (
+          {user && (
             <div className="flex items-center gap-2.5">
               <span className="hidden xl:inline-flex text-xs font-bold items-center gap-1 bg-crema/80 text-taupe-dark px-3 py-1.5 rounded-full whitespace-nowrap">
-                Hola, {user.full_name.split(" ")[0]} ✨
+                {user.full_name.split(" ")[0]} ✨
               </span>
               <button
                 className="px-4 py-2 rounded-full font-bold uppercase text-xs bg-taupe-baby text-crema hover:bg-taupe-dark transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
@@ -105,21 +104,6 @@ export const Navbar = () => {
               >
                 Salir
               </button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-3">
-              <Link
-                to="/login"
-                className={`${linkClass} after:w-0 hover:after:w-full`}
-              >
-                Login
-              </Link>
-              <Link
-                to="/register"
-                className="px-4 py-2 rounded-full bg-taupe-baby text-crema hover:bg-taupe-dark transition-all duration-300 font-bold uppercase text-xs shadow-2xs whitespace-nowrap"
-              >
-                Registrarse
-              </Link>
             </div>
           )}
         </div>

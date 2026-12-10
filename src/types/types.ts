@@ -1,5 +1,11 @@
 export type UserRole = "ADMIN" | "CUSTOMER" | "SELLER";
 
+export type ProductSize = {
+  product_size_id?: number;
+  size_name: string;
+  stock: number;
+};
+
 export type Product = {
   product_id: number;
   product_code: string;
@@ -7,7 +13,9 @@ export type Product = {
   image_url: string;
   stock: number;
   price: number;
+  offer_price?: number | null;
   description: string;
+  sizes?: ProductSize[];
   category_id: number;
   critical_stock?: number;
 };
@@ -30,22 +38,23 @@ export type User = {
 };
 
 export type PublicUser = User;
-export type NewUserPayload = Omit<User,"user_id" | "account_status"> &{
-  password:string;
-}
+export type NewUserPayload = Omit<User, "user_id" | "account_status"> & {
+  password: string;
+};
 export type RegisterData = Omit<NewUserPayload, "role">;
 
 export type ProductForm = {
   product_code: string;
   product_name: string;
   price: number;
+  offer_price?: number | null;
   stock: number;
   description: string;
+  sizes: ProductSize[];
   critical_stock: number;
   image_url: string;
   category_id: number;
 };
-
 
 // Fila del listado de usuarios del admin
 export type UserRow = {
@@ -57,19 +66,23 @@ export type UserRow = {
 };
 
 export type NewProduct = Omit<Product, "product_id">;
-export type CartProduct = Product & { amount: number };
+export type CartProduct = Product & {
+  amount: number;
+  selected_size?: string;
+  product_size_id?: number;
+};
 
-//  Ordenes
-export type OrderStatus = "PAID" | "FAILED";
+// Órdenes
+export type OrderStatus = "PENDING" | "PAID" | "CANCELLED" | "FAILED";
 
 export type OrderItem = {
   product_id: number;
+  product_size_id?: number | null;
   product_name: string;
   unit_price: number;
   quantity: number;
   subtotal: number;
 };
-
 
 export type OrderSummary = {
   order_id: number;
@@ -82,6 +95,7 @@ export type OrderSummary = {
   region?: string;
   commune?: string;
 };
+
 export type Order = OrderSummary & {
   address: string;
   region: string;
@@ -97,5 +111,10 @@ export type CreateOrderPayload = {
   region: string;
   commune: string;
   notes: string;
-  items: { product_id: number; quantity: number }[];
+  items: {
+    product_id: number;
+    product_size_id?: number;
+    product_name?: string;
+    quantity: number;
+  }[];
 };

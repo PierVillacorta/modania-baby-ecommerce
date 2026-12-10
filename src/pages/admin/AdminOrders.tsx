@@ -108,12 +108,13 @@ export const AdminOrders = () => {
         </div>
 
         {/* Pills de estado */}
-        <div className="flex items-center gap-1.5 bg-white p-1 rounded-full border border-pink-baby/30 shadow-2xs">
+       <div className="flex items-center gap-1.5 bg-white p-1 rounded-full border border-pink-baby/30 shadow-2xs">
           {(
             [
               { key: "ALL", label: "Todas" },
+              { key: "PENDING", label: "Pendientes" },
               { key: "PAID", label: "Pagadas" },
-              { key: "FAILED", label: "Fallidas" },
+              { key: "CANCELLED", label: "Anuladas" },
             ] as const
           ).map((tab) => (
             <button

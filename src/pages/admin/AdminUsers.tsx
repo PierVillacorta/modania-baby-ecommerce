@@ -9,10 +9,10 @@ const defaultNewUser: NewUserPayload = {
   full_name: "",
   email: "",
   password: "",
-  role: "CUSTOMER",
-  address: "",
-  region: "",
-  commune: "",
+  role: "SELLER",
+  address: "Sede Modania Baby",
+  region: "Lima",
+  commune: "Lima",
 };
 
 export const AdminUsers = () => {
@@ -100,17 +100,17 @@ export const AdminUsers = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
           <h1 className="font-serif-baby text-3xl font-bold text-taupe-dark mb-1">
-            Usuarios
+            Equipo y Accesos
           </h1>
           <p className="text-sm text-taupe-baby/75">
-            Gestión de clientes y vendedores del sistema
+            Gestión de vendedores y personal autorizado
           </p>
         </div>
         <button
           onClick={openCreate}
           className="rounded-full bg-taupe-baby px-6 py-3 text-xs md:text-sm font-bold uppercase tracking-wide text-crema hover:bg-taupe-dark transition-colors cursor-pointer shadow-xs w-full sm:w-auto"
         >
-          + Nuevo usuario
+          + Nuevo acceso
         </button>
       </div>
 
@@ -143,14 +143,8 @@ export const AdminUsers = () => {
                   </td>
                   <td className="px-6 py-4 text-taupe-baby/75">{u.email}</td>
                   <td className="px-6 py-4">
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase ${
-                        u.role === "SELLER"
-                          ? "bg-pink-hover/30 text-taupe-dark"
-                          : "bg-emerald-100 text-emerald-800"
-                      }`}
-                    >
-                      {u.role}
+                    <span className="px-2.5 py-1 rounded-full text-xs font-bold uppercase bg-pink-hover/30 text-taupe-dark">
+                      {u.role === "SELLER" ? "Vendedor" : u.role}
                     </span>
                   </td>
                   <td className="px-6 py-4">
@@ -161,7 +155,7 @@ export const AdminUsers = () => {
                           : "bg-red-100 text-red-700"
                       }`}
                     >
-                      {u.account_status}
+                      {u.account_status === "ACTIVE" ? "Activo" : "Inactivo"}
                     </span>
                   </td>
                   <td className="px-6 py-4 flex gap-3">
