@@ -1,19 +1,37 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { User } from "../types/types";
 import { useAuthStore, type AuhtResponse } from "../store/authStore";
 import { isValidEmail, isValidPassword } from "../utils/Validators";
+import { getCommunes, REGIONS } from "../data/regions";
 
 export const Register = () => {
   const { register } = useAuthStore();
-  const [feedback, setFeedback] = useState<AuhtResponse>();
-  const [name, setName] = useState<User["full_name"]>("");
-  const [email, setEmail] = useState<User["email"]>("");
-  const [password, setPassword] = useState<string>("");
-  const [address, setAddress] = useState("");
-  const [region, setRegion] = useState("");
-  const [commune, setCommune] = useState("");
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+
+  const paramEmail = searchParams.get("email")?.trim() ?? "";
+  const paramName = searchParams.get("name")?.trim() ?? "";
+  const paramAddress = searchParams.get("address")?.trim() ?? "";
+  const rawRegion = searchParams.get("region")?.trim() ?? "";
+  const initialRegion = REGIONS.some((r) => r.name === rawRegion)
+    ? rawRegion
+    : "";
+  const rawCommune = searchParams.get("commune")?.trim() ?? "";
+  const initialCommune =
+    initialRegion && getCommunes(initialRegion).includes(rawCommune)
+      ? rawCommune
+      : "";
+
+  const [feedback, setFeedback] = useState<AuhtResponse>();
+  const [name, setName] = useState<User["full_name"]>(paramName);
+  const [email, setEmail] = useState<User["email"]>(paramEmail);
+  const [password, setPassword] = useState<string>("");
+  const [address, setAddress] = useState(paramAddress);
+  const [region, setRegion] = useState(initialRegion);
+  const [commune, setCommune] = useState(initialCommune);
+
+  const communes = getCommunes(region);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -22,8 +40,8 @@ export const Register = () => {
       !email.trim() ||
       !password.trim() ||
       !address.trim() ||
-      !region.trim() ||
-      !commune.trim()
+      !region ||
+      !commune
     ) {
       setFeedback({
         success: false,
@@ -31,11 +49,25 @@ export const Register = () => {
       });
       return;
     }
-    if (!isValidEmail(email)) {
+    if (name.trim().length > 100) {
+      setFeedback({
+        success: false,
+        message: "El nombre no puede superar los 100 caracteres",
+      });
+      return;
+    }
+    if (email.trim().length > 100 || !isValidEmail(email.trim())) {
       setFeedback({
         success: false,
         message:
-          "Solo se permiten correos @duoc.cl, @profesor.duoc.cl o @gmail.com",
+          "Solo se permiten correos @duoc.cl, @profesor.duoc.cl o @gmail.com (máx. 100 caracteres)",
+      });
+      return;
+    }
+    if (address.trim().length > 300) {
+      setFeedback({
+        success: false,
+        message: "La dirección no puede superar los 300 caracteres",
       });
       return;
     }
@@ -46,11 +78,12 @@ export const Register = () => {
       });
       return;
     }
+
     const response = await register({
-      full_name: name,
-      email,
+      full_name: name.trim(),
+      email: email.trim().toLowerCase(),
       password,
-      address,
+      address: address.trim(),
       region,
       commune,
     });
@@ -65,6 +98,9 @@ export const Register = () => {
     if (!feedback) return;
     if (feedback.success) navigate("/login");
   }, [feedback, navigate]);
+
+  const inputClass =
+    "w-full rounded-full border border-pink-baby/35 bg-crema/50 px-5 py-3 text-sm text-taupe-dark outline-none focus:border-taupe-baby focus:bg-white transition-all duration-300";
 
   return (
     <section className="min-h-screen w-full bg-crema px-4 sm:px-6 py-12 flex items-center justify-center text-taupe-baby">
@@ -82,8 +118,8 @@ export const Register = () => {
         <form
           className="rounded-3xl border border-pink-baby/25 bg-white p-8 shadow-xs"
           onSubmit={handleSubmit}
+          noValidate
         >
-          {/* Nombre del usuario */}
           <div className="mb-4">
             <label
               htmlFor="name"
@@ -94,14 +130,14 @@ export const Register = () => {
             <input
               id="name"
               type="text"
+              maxLength={100}
               value={name}
               placeholder="Ingresa tu nombre"
-              className="w-full rounded-full border border-pink-baby/35 bg-crema/50 px-5 py-3 text-sm text-taupe-dark outline-none focus:border-taupe-baby focus:bg-white transition-all duration-300"
+              className={inputClass}
               onChange={(e) => setName(e.target.value)}
             />
           </div>
 
-          {/* Email */}
           <div className="mb-4">
             <label
               htmlFor="email"
@@ -112,55 +148,82 @@ export const Register = () => {
             <input
               id="email"
               type="email"
+              maxLength={100}
               value={email}
               placeholder="tu@gmail.com"
-              className="w-full rounded-full border border-pink-baby/35 bg-crema/50 px-5 py-3 text-sm text-taupe-dark outline-none focus:border-taupe-baby focus:bg-white transition-all duration-300"
+              className={inputClass}
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
 
-          {[
-            {
-              id: "address",
-              label: "Calle y número",
-              value: address,
-              set: setAddress,
-              placeholder: "Ej: Av. Providencia 1234",
-            },
-            {
-              id: "region",
-              label: "Región",
-              value: region,
-              set: setRegion,
-              placeholder: "Ej: Región Metropolitana",
-            },
-            {
-              id: "commune",
-              label: "Comuna",
-              value: commune,
-              set: setCommune,
-              placeholder: "Ej: Providencia",
-            },
-          ].map(({ id, label, value, set, placeholder }) => (
-            <div key={id} className="mb-4">
-              <label
-                htmlFor={id}
-                className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-taupe-dark"
-              >
-                {label}
-              </label>
-              <input
-                id={id}
-                type="text"
-                value={value}
-                placeholder={placeholder}
-                className="w-full rounded-full border border-pink-baby/35 bg-crema/50 px-5 py-3 text-sm text-taupe-dark outline-none focus:border-taupe-baby focus:bg-white transition-all duration-300"
-                onChange={(e) => set(e.target.value)}
-              />
-            </div>
-          ))}
+          <div className="mb-4">
+            <label
+              htmlFor="address"
+              className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-taupe-dark"
+            >
+              Calle y número
+            </label>
+            <input
+              id="address"
+              type="text"
+              maxLength={300}
+              value={address}
+              placeholder="Ej: Av. Providencia 1234"
+              className={inputClass}
+              onChange={(e) => setAddress(e.target.value)}
+            />
+          </div>
 
-          {/* Password */}
+          <div className="mb-4">
+            <label
+              htmlFor="region"
+              className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-taupe-dark"
+            >
+              Región
+            </label>
+            <select
+              id="region"
+              value={region}
+              onChange={(e) => {
+                setRegion(e.target.value);
+                setCommune("");
+              }}
+              className={inputClass}
+            >
+              <option value="">Selecciona una región</option>
+              {REGIONS.map((r) => (
+                <option key={r.name} value={r.name}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="mb-4">
+            <label
+              htmlFor="commune"
+              className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-taupe-dark"
+            >
+              Comuna
+            </label>
+            <select
+              id="commune"
+              value={commune}
+              disabled={!region}
+              onChange={(e) => setCommune(e.target.value)}
+              className={`${inputClass} disabled:opacity-60`}
+            >
+              <option value="">
+                {region ? "Selecciona una comuna" : "Primero elige la región"}
+              </option>
+              {communes.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="mb-6">
             <label
               htmlFor="password"
@@ -173,7 +236,7 @@ export const Register = () => {
               type="password"
               placeholder="••••••••"
               value={password}
-              className="w-full rounded-full border border-pink-baby/35 bg-crema/50 px-5 py-3 text-sm text-taupe-dark outline-none focus:border-taupe-baby focus:bg-white transition-all duration-300"
+              className={inputClass}
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
@@ -184,7 +247,6 @@ export const Register = () => {
             </p>
           )}
 
-          {/* Botón */}
           <button
             type="submit"
             className="w-full rounded-full bg-taupe-baby px-5 py-3.5 text-xs md:text-sm font-bold uppercase tracking-wide text-crema hover:bg-taupe-dark shadow-xs hover:shadow-md active:scale-98 transition-all duration-300 cursor-pointer"

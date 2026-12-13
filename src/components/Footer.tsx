@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import logo from "/logo.jpeg";
 
 export const Footer = () => {
+
   const styleLink =
     "link link-hover text-taupe-baby/90 hover:text-taupe-dark transition-colors font-medium";
 
@@ -9,7 +10,6 @@ export const Footer = () => {
     <footer className="bg-pink-hover text-taupe-baby border-t border-taupe-baby/15">
       {/* Sección Principal */}
       <div className="footer sm:footer-horizontal max-w-10/12 mx-auto px-4 sm:px-6 lg:px-8 py-10 gap-8">
-        
         {/* Marca y Descripción */}
         <aside className="space-y-3">
           <Link to="/" className="flex items-center gap-3 group">
@@ -30,7 +30,7 @@ export const Footer = () => {
             </div>
           </Link>
           <p className="text-sm text-taupe-baby/85 max-w-xs leading-relaxed">
-            Prendas suaves, cómodas y llenas de ternura pensadas para acompañar cada etapa de tu bebé.
+            Prendas suaves, cómodas y llenas de ternura pensadas para acompañar cada etapa de tu bebé. Envíos a todo Chile.
           </p>
         </aside>
 
@@ -53,7 +53,7 @@ export const Footer = () => {
           </Link>
         </nav>
 
-        {/* Nosotros */}
+        {/* Información */}
         <nav className="flex flex-col space-y-1.5">
           <h6 className="footer-title text-taupe-dark uppercase text-xs font-extrabold tracking-widest opacity-100 mb-1">
             Información
@@ -62,13 +62,10 @@ export const Footer = () => {
             Quiénes somos
           </Link>
           <Link to="/contact" className={styleLink}>
-            Formulario de contacto
+            Contacto
           </Link>
-          <Link to="/login" className={styleLink}>
-            Iniciar sesión
-          </Link>
-          <Link to="/register" className={styleLink}>
-            Crear cuenta
+          <Link to="/cart" className={styleLink}>
+            Mi carrito de compras
           </Link>
         </nav>
 
@@ -78,7 +75,7 @@ export const Footer = () => {
             Atención al Cliente
           </h6>
           <a
-            href="https://wa.me/51920383146?text=Hola%20Modania%20Baby,%20quisiera%20hacer%20una%20consulta"
+            href="https://wa.me/56912345678?text=Hola%20Modania%20Baby,%20quisiera%20hacer%20una%20consulta"
             target="_blank"
             rel="noopener noreferrer"
             className="link link-hover text-taupe-baby/90 hover:text-taupe-dark transition-colors flex items-center gap-2 font-medium"
@@ -86,31 +83,33 @@ export const Footer = () => {
             <span>💬</span> WhatsApp Directo
           </a>
           <a
-            href="tel:+51920383146"
+            href="tel:+56912345678"
             className="link link-hover text-taupe-baby/90 hover:text-taupe-dark transition-colors flex items-center gap-2 font-medium"
           >
-            <span>📞</span> +51 920 383 146
+            <span>📞</span> +56 9 1234 5678
           </a>
           <a
-            href="mailto:contacto@modaniababy.com"
+            href="mailto:contacto@modaniababy.cl"
             className="link link-hover text-taupe-baby/90 hover:text-taupe-dark transition-colors flex items-center gap-2 font-medium"
           >
-            <span>✉️</span> contacto@modaniababy.com
+            <span>✉️</span> contacto@modaniababy.cl
           </a>
         </nav>
       </div>
 
-      {/* Franja Inferior Legal y Medios de Pago */}
+      {/* Franja Inferior Legal, Medios de Pago y Acceso Admin Discreto */}
       <div className="bg-taupe-baby text-crema/90 text-xs py-3.5 px-4">
         <div className="max-w-10/12 mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
           <p>
             © {new Date().getFullYear()} <strong>Modania Baby</strong> · Todos los derechos reservados.
           </p>
-          <div className="flex items-center gap-2">
-            <span className="opacity-80">Pagos procesados de forma segura vía</span>
+
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <span className="opacity-85">Pagos vía</span>
             <span className="px-2.5 py-0.5 rounded-full bg-crema text-taupe-baby font-bold tracking-wide">
-              MercadoPago
+              Mercado Pago
             </span>
+            <span className="opacity-40">|</span>
           </div>
         </div>
       </div>

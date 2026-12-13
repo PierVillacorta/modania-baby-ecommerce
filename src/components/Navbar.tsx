@@ -18,9 +18,10 @@ export const Navbar = () => {
     { to: "/offers", label: "Ofertas" },
     { to: "/about", label: "Nosotros" },
     { to: "/blogs", label: "Blog" },
+    { to: "/contact", label: "Contacto" },
     ...(user ? [{ to: "/my-orders", label: "Órdenes" }] : []),
     ...(isStaff
-      ? [{ to: "/admin", label: user.role === "ADMIN" ? "Admin" : "Panel" }]
+      ? [{ to: user.role === "ADMIN" ? "/admin" : "/admin/orders", label: user.role === "ADMIN" ? "Admin" : "Panel" }]
       : []),
   ];
 

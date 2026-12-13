@@ -3,7 +3,15 @@ import { Navigate, useParams } from "react-router-dom";
 import { useCartStore } from "../store/cartStore";
 import { useProductStore } from "../store/productStore";
 import { Loading } from "../components/Loading";
-import { formatCLP } from "../utils/format";
+import { cleanProductName, formatCLP } from "../utils/format";
+import type { Product, ProductSize } from "../types/types";
+
+const getNormalizedSizes = (product: Product): ProductSize[] => {
+  if (product.sizes && product.sizes.length > 0) {
+    return product.sizes;
+  }
+  return [{ size_name: "Talla Única", stock: product.stock }];
+};
 
 export const InfoProduct = () => {
   const { product_id } = useParams();
@@ -24,26 +32,15 @@ export const InfoProduct = () => {
   const prdId = Number(product_id);
   const product = products.find((p) => p.product_id === prdId);
 
-  // Determina las tallas disponibles según el código o categoría del producto
-  const getSizesForProduct = (code: string) => {
-    const upper = code.toUpperCase();
-    if (upper.startsWith("ZAP")) {
-      return ["11 cm (0-6M)", "12 cm (6-11M)"];
-    }
-    if (upper.startsWith("ACC")) {
-      return ["Talla Única (0-18M)"];
-    }
-    return ["0-3 Meses", "3-6 Meses", "6-12 Meses", "12-18 Meses"];
-  };
-
   useEffect(() => {
     if (!product) return;
 
-    const sizes = getSizesForProduct(product.product_code);
-    setSelectedSize(sizes[0]);
+    const sizes = getNormalizedSizes(product);
+    const best =
+      sizes.find((s) => s.stock > 0)?.size_name ?? sizes[0].size_name;
+    setSelectedSize(best);
     setActiveIndex(0);
 
-    // 1. Extrae imágenes si vienen separadas por coma en BD
     const fromDb = product.image_url
       ? product.image_url
           .split(",")
@@ -54,7 +51,6 @@ export const InfoProduct = () => {
     const mainImg = fromDb[0] ?? "";
     setGallery(mainImg ? [mainImg] : []);
 
-    // 2. Busca fotos adicionales en /products/CODIGO-2.jpg, -3.jpg, -4.jpg
     const baseCode = product.product_code.trim();
     const candidates = [
       ...fromDb.slice(1),
@@ -89,14 +85,34 @@ export const InfoProduct = () => {
 
   if (!product) return <Loading />;
 
-  const sizes = getSizesForProduct(product.product_code);
+  const sizes = getNormalizedSizes(product);
+  const displayName = cleanProductName(product.product_name);
   const categoryName =
     categories.find((c) => c.category_id === product.category_id)
       ?.category_name ?? "Colección Modania Baby";
 
-  const cartItem = cart.find((item) => item.product_id === product.product_id);
-  const quantityCart = cartItem ? cartItem.amount : 0;
-  const stockDisponible = product.stock - quantityCart;
+  const hasOffer =
+    product.offer_price != null &&
+    product.offer_price > 0 &&
+    product.offer_price < product.price;
+  const effectivePrice = hasOffer ? product.offer_price! : product.price;
+  const discountPercent = hasOffer
+    ? Math.round(((product.price - effectivePrice) / product.price) * 100)
+    : 0;
+
+  const activeSizeObj =
+    sizes.find((s) => s.size_name === selectedSize) ?? sizes[0];
+  const fullNameWithSize = `${displayName} (${activeSizeObj.size_name})`;
+
+  const quantityCart = cart
+    .filter(
+      (item) =>
+        item.product_id === product.product_id &&
+        item.product_name === fullNameWithSize
+    )
+    .reduce((acc, item) => acc + item.amount, 0);
+
+  const stockDisponible = Math.max(0, activeSizeObj.stock - quantityCart);
 
   const handlePrev = () => {
     setActiveIndex((prev) => (prev === 0 ? gallery.length - 1 : prev - 1));
@@ -108,14 +124,17 @@ export const InfoProduct = () => {
 
   const handlePay = () => {
     if (stockDisponible > 0) {
-      // Incluye la talla elegida en el nombre que viaja al carrito sin alterar el ID en BD
       const productWithSize = {
         ...product,
-        product_name: `${product.product_name} (${selectedSize})`,
+        price: effectivePrice,
+        stock: activeSizeObj.stock,
+        product_name: fullNameWithSize,
+        selected_size: activeSizeObj.size_name,
+        product_size_id: activeSizeObj.product_size_id,
         image_url: gallery[0] || product.image_url.split(",")[0],
       };
       const res = addProduct(productWithSize);
-      setAddedMsg(`${res.message} · Talla: ${selectedSize}`);
+      setAddedMsg(`${res.message} · Talla: ${activeSizeObj.size_name}`);
       setTimeout(() => setAddedMsg(null), 2200);
     }
   };
@@ -127,16 +146,21 @@ export const InfoProduct = () => {
     <section className="min-h-screen w-full bg-crema px-4 sm:px-6 lg:px-8 py-10 text-taupe-baby">
       <div className="mx-auto max-w-6xl">
         <div className="grid overflow-hidden rounded-3xl bg-white border border-pink-baby/25 shadow-xs md:grid-cols-2">
-          {/* Galería de imágenes */}
+          {/* Galería */}
           <div className="flex flex-col items-center justify-center bg-pink-hover/15 p-6 md:p-10 gap-4">
             <div className="relative aspect-square w-full max-w-md overflow-hidden rounded-2xl border-2 border-crema shadow-sm bg-white group">
               <img
                 src={currentImg}
-                alt={product.product_name}
+                alt={displayName}
                 className="h-full w-full object-cover scale-105 transition-transform duration-500 group-hover:scale-110"
               />
 
-              {/* Flechas de navegación si hay más de 1 foto */}
+              {hasOffer && (
+                <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-black uppercase tracking-wider shadow-xs price-tabular">
+                  -{discountPercent}% OFF
+                </span>
+              )}
+
               {gallery.length > 1 && (
                 <>
                   <button
@@ -155,14 +179,13 @@ export const InfoProduct = () => {
                   >
                     ›
                   </button>
-                  <span className="absolute bottom-3 right-3 px-2.5 py-0.5 rounded-full bg-taupe-dark/75 text-crema text-[11px] font-bold">
+                  <span className="absolute bottom-3 right-3 px-2.5 py-0.5 rounded-full bg-taupe-dark/75 text-crema text-[11px] font-bold price-tabular">
                     {activeIndex + 1} / {gallery.length}
                   </span>
                 </>
               )}
             </div>
 
-            {/* Miniaturas clicables */}
             {gallery.length > 1 && (
               <div className="flex flex-wrap justify-center gap-3">
                 {gallery.map((imgSrc, idx) => (
@@ -178,7 +201,7 @@ export const InfoProduct = () => {
                   >
                     <img
                       src={imgSrc}
-                      alt={`${product.product_name} vista ${idx + 1}`}
+                      alt={`${displayName} vista ${idx + 1}`}
                       className="h-full w-full object-cover scale-105"
                     />
                   </button>
@@ -187,14 +210,14 @@ export const InfoProduct = () => {
             )}
           </div>
 
-          {/* Información y selección */}
+          {/* Información */}
           <div className="flex flex-col justify-center p-8 md:p-12">
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-pink-baby">
               {categoryName}
             </p>
 
             <h1 className="mt-2 font-serif-baby text-3xl md:text-4xl font-bold text-taupe-dark leading-tight">
-              {product.product_name}
+              {displayName}
             </h1>
 
             <div className="mt-4 h-1 w-14 rounded-full bg-pink-baby" />
@@ -204,17 +227,29 @@ export const InfoProduct = () => {
                 "Prenda confeccionada con telas suaves y delicadas para el confort diario de tu bebé."}
             </p>
 
-            {/* Precio */}
             <div className="mt-6">
               <p className="text-xs font-bold uppercase tracking-wider text-taupe-baby/60">
                 Precio
               </p>
-              <p className="mt-1 text-3xl font-extrabold text-taupe-dark">
-                {product.price === 0 ? "GRATIS" : formatCLP(product.price)}
-              </p>
+              {hasOffer ? (
+                <div className="mt-1 flex flex-wrap items-baseline gap-3">
+                  <span className="text-3xl font-extrabold text-rose-600 price-tabular">
+                    {formatCLP(effectivePrice)}
+                  </span>
+                  <span className="text-base font-semibold line-through text-taupe-baby/50 price-tabular">
+                    {formatCLP(product.price)}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-xs font-black uppercase price-tabular">
+                    -{discountPercent}% OFF
+                  </span>
+                </div>
+              ) : (
+                <p className="mt-1 text-3xl font-extrabold text-taupe-dark price-tabular">
+                  {product.price === 0 ? "GRATIS" : formatCLP(product.price)}
+                </p>
+              )}
             </div>
 
-            {/* Selector de Tallas */}
             <div className="mt-6">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-taupe-dark">
@@ -225,24 +260,32 @@ export const InfoProduct = () => {
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
-                {sizes.map((size) => (
-                  <button
-                    key={size}
-                    type="button"
-                    onClick={() => setSelectedSize(size)}
-                    className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border ${
-                      selectedSize === size
-                        ? "bg-taupe-baby text-crema border-taupe-baby shadow-2xs"
-                        : "bg-crema/60 text-taupe-dark border-pink-baby/30 hover:border-taupe-baby"
-                    }`}
-                  >
-                    {size}
-                  </button>
-                ))}
+                {sizes.map((sizeObj) => {
+                  const isSelected = selectedSize === sizeObj.size_name;
+                  const outOfStock = sizeObj.stock <= 0;
+
+                  return (
+                    <button
+                      key={sizeObj.size_name}
+                      type="button"
+                      onClick={() => setSelectedSize(sizeObj.size_name)}
+                      className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border price-tabular ${
+                        isSelected
+                          ? outOfStock
+                            ? "bg-red-600 text-white border-red-600"
+                            : "bg-taupe-baby text-crema border-taupe-baby shadow-2xs"
+                          : outOfStock
+                            ? "bg-gray-100 text-gray-400 border-gray-200 line-through"
+                            : "bg-crema/60 text-taupe-dark border-pink-baby/30 hover:border-taupe-baby"
+                      }`}
+                    >
+                      {sizeObj.size_name}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Ficha rápida de cuidados */}
             <div className="mt-6 grid grid-cols-2 gap-2.5 rounded-2xl bg-crema/70 p-3.5 border border-pink-baby/20 text-xs">
               <div>
                 <span className="block font-bold text-taupe-dark">Material</span>
@@ -250,21 +293,20 @@ export const InfoProduct = () => {
               </div>
               <div>
                 <span className="block font-bold text-taupe-dark">Despacho</span>
-                <span className="text-taupe-baby/80">Todo el Perú vía Shalom</span>
+                <span className="text-taupe-baby/80">Todo Chile</span>
               </div>
             </div>
 
-            {/* Stock */}
             <div className="mt-5 flex items-center gap-2">
               <span
                 className={`h-2.5 w-2.5 rounded-full ${
                   stockDisponible > 0 ? "bg-emerald-500" : "bg-red-500"
                 }`}
               />
-              <p className="text-sm font-semibold">
+              <p className="text-sm font-semibold price-tabular">
                 {stockDisponible > 0
-                  ? `${stockDisponible} unidades disponibles`
-                  : "Producto agotado"}
+                  ? `${stockDisponible} unidades disponibles en talla ${activeSizeObj.size_name}`
+                  : `Talla ${activeSizeObj.size_name} agotada`}
               </p>
             </div>
 
@@ -284,7 +326,9 @@ export const InfoProduct = () => {
                 active:scale-98
                 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {stockDisponible > 0 ? "+ Agregar al carrito" : "Agotado"}
+              {stockDisponible > 0
+                ? "+ Agregar al carrito"
+                : "Talla agotada"}
             </button>
           </div>
         </div>

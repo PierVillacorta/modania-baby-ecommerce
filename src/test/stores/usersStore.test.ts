@@ -2,8 +2,20 @@ import { useUserStore } from "../../store/usersStore";
 import { emptyResponse, jsonResponse } from "../helpers";
 
 describe("usersStore", () => {
-  const u1 = { user_id: 1, full_name: "Ana", email: "ana@gmail.com", role: "CUSTOMER", account_status: "ACTIVE" };
-  const u2 = { user_id: 2, full_name: "Beto", email: "beto@gmail.com", role: "SELLER", account_status: "ACTIVE" };
+  const u1 = {
+    user_id: 1,
+    full_name: "Ana Pérez",
+    email: "ana@gmail.com",
+    role: "CUSTOMER" as const,
+    account_status: "ACTIVE" as const,
+  };
+  const u2 = {
+    user_id: 2,
+    full_name: "Beto Soto",
+    email: "beto@gmail.com",
+    role: "SELLER" as const,
+    account_status: "ACTIVE" as const,
+  };
 
   beforeEach(() => useUserStore.setState({ users: [], loading: false, error: null }));
   afterEach(() => vi.restoreAllMocks());
@@ -17,13 +29,13 @@ describe("usersStore", () => {
   it("createUser agrega el usuario creado", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse(u1, 201));
     const res = await useUserStore.getState().createUser({
-      full_name: "Ana",
+      full_name: "Ana Pérez",
       email: "ana@gmail.com",
       password: "1234",
       role: "CUSTOMER",
-      address: "Calle 1",
-      region: "RM",
-      commune: "Santiago",
+      address: "Av. Grecia 4500",
+      region: "Región Metropolitana",
+      commune: "Peñalolén",
     });
     expect(res).toEqual({ success: true, message: "Usuario creado correctamente" });
     expect(useUserStore.getState().users).toEqual([u1]);
@@ -32,14 +44,14 @@ describe("usersStore", () => {
   it("updateUser y deleteUser actualizan el estado local", async () => {
     useUserStore.setState({ users: [u1, u2] });
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      jsonResponse({ ...u1, full_name: "Ana María" }),
+      jsonResponse({ ...u1, full_name: "Ana María Pérez" }),
     );
     await useUserStore.getState().updateUser(1, {
-      full_name: "Ana María",
+      full_name: "Ana María Pérez",
       role: "CUSTOMER",
       account_status: "ACTIVE",
     });
-    expect(useUserStore.getState().users[0].full_name).toBe("Ana María");
+    expect(useUserStore.getState().users[0].full_name).toBe("Ana María Pérez");
 
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(emptyResponse(204));
     await useUserStore.getState().deleteUser(1);

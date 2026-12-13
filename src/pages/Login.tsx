@@ -1,90 +1,105 @@
-import React, { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { GoogleLogin, type CredentialResponse } from "@react-oauth/google";
-
-import type { User } from "../types/types";
-import { useAuthStore, type AuhtResponse } from "../store/authStore";
-import { isValidEmail, isValidPassword } from "../utils/Validators";
+import { useAuthStore } from "../store/authStore";
+import { isValidEmail } from "../utils/Validators";
 
 export const Login = () => {
-  const { login, loginWithGoogle } = useAuthStore();
-
-  const [feedback, setFeedback] = useState<AuhtResponse>();
-  const [email, setEmail] = useState<User["email"]>("");
-  const [password, setPassword] = useState<string>("");
+  const { user, login, loginWithGoogle } = useAuthStore();
   const navigate = useNavigate();
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  if (user) {
+    const isStaff = user.role === "ADMIN" || user.role === "SELLER";
+    return <Navigate to={isStaff ? "/admin" : "/"} replace />;
+  }
+
+  const finishAuthRedirect = () => {
+    const loggedUser = useAuthStore.getState().user;
+    const isStaff = loggedUser?.role === "ADMIN" || loggedUser?.role === "SELLER";
+    navigate(isStaff ? "/admin" : "/", { replace: true });
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!email.trim() || !password.trim()) {
-      setFeedback({
-        success: false,
-        message: "Todos los campos son obligatorios",
-      });
+    if (submitting) return;
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !password) {
+      setError("Ingresa tu correo y contraseña");
       return;
     }
-    if (!isValidEmail(email)) {
-      setFeedback({
-        success: false,
-        message:
-          "Solo se permiten correos @duoc.cl, @profesor.duoc.cl o @gmail.com",
-      });
+    if (cleanEmail.length > 100) {
+      setError("El correo no puede superar los 100 caracteres");
       return;
     }
-    if (!isValidPassword(password)) {
-      setFeedback({
-        success: false,
-        message: "La contraseña debe tener entre 4 y 10 caracteres",
-      });
+    if (!isValidEmail(cleanEmail)) {
+      setError("Solo se permiten correos @duoc.cl, @profesor.duoc.cl o @gmail.com");
       return;
     }
-    const response = await login(email, password);
-    setFeedback(response);
+
+    setSubmitting(true);
+    setError(null);
+
+    const response = await login(cleanEmail, password);
+    setSubmitting(false);
 
     if (!response.success) {
-      setEmail("");
+      setError(response.message || "Credenciales incorrectas");
       setPassword("");
+      return;
     }
+
+    finishAuthRedirect();
   };
 
   const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
-    if (!credentialResponse.credential) {
-      setFeedback({ success: false, message: "Google no entregó credenciales" });
+    if (submitting) return;
+    const credential = credentialResponse.credential;
+    if (!credential) {
+      setError("No se recibió la credencial de Google");
       return;
     }
-    const response = await loginWithGoogle(credentialResponse.credential);
-    setFeedback(response);
-  };
 
-  useEffect(() => {
-    if (!feedback) return;
-    if (feedback.success) {
-      alert(feedback?.message);
-      navigate("/");
-    } else {
-      setEmail("");
-      setPassword("");
+    setSubmitting(true);
+    setError(null);
+
+    const response = await loginWithGoogle(credential);
+    setSubmitting(false);
+
+    if (!response.success) {
+      setError(response.message || "No se pudo iniciar sesión con Google");
+      return;
     }
-  }, [feedback, navigate]);
+
+    finishAuthRedirect();
+  };
 
   return (
     <section className="min-h-screen w-full bg-crema px-4 sm:px-6 py-12 flex items-center justify-center text-taupe-baby">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-pink-baby">
-            Bienvenido de vuelta
+            Modania Baby
           </p>
           <h1 className="mt-2 font-serif-baby text-3xl md:text-4xl font-bold text-taupe-dark">
             Iniciar Sesión
           </h1>
+          <p className="mt-2 text-xs text-taupe-baby/75">
+            Ingresa a tu cuenta para revisar tus pedidos o gestionar la tienda
+          </p>
           <div className="mx-auto mt-3 h-1 w-14 rounded-full bg-pink-baby" />
         </div>
 
         <form
           onSubmit={handleSubmit}
           className="rounded-3xl border border-pink-baby/25 bg-white p-8 shadow-xs"
+          noValidate
         >
-          {/* Email */}
           <div className="mb-5">
             <label
               htmlFor="email"
@@ -95,14 +110,15 @@ export const Login = () => {
             <input
               id="email"
               type="email"
+              autoComplete="username"
+              maxLength={100}
               placeholder="tu@gmail.com"
               value={email}
-              className="w-full rounded-full border border-pink-baby/35 bg-crema/50 px-5 py-3 text-sm text-taupe-dark outline-none focus:border-taupe-baby focus:bg-white transition-all duration-300"
               onChange={(e) => setEmail(e.target.value)}
+              className="w-full rounded-full border border-pink-baby/35 bg-crema/50 px-5 py-3 text-sm text-taupe-dark outline-none focus:border-taupe-baby focus:bg-white transition-all duration-300"
             />
           </div>
 
-          {/* Password */}
           <div className="mb-6">
             <label
               htmlFor="password"
@@ -113,44 +129,40 @@ export const Login = () => {
             <input
               id="password"
               type="password"
+              autoComplete="current-password"
               value={password}
               placeholder="••••••••"
-              className="w-full rounded-full border border-pink-baby/35 bg-crema/50 px-5 py-3 text-sm text-taupe-dark outline-none focus:border-taupe-baby focus:bg-white transition-all duration-300"
               onChange={(e) => setPassword(e.target.value)}
+              className="w-full rounded-full border border-pink-baby/35 bg-crema/50 px-5 py-3 text-sm text-taupe-dark outline-none focus:border-taupe-baby focus:bg-white transition-all duration-300"
             />
           </div>
 
-          {feedback && !feedback.success && (
-            <p className="text-red-600 text-xs font-bold text-center mb-4 bg-red-50 py-2 px-3 rounded-xl border border-red-200">
-              {feedback.message}
+          {error && (
+            <p className="text-red-600 text-xs font-bold text-center mb-4 bg-red-50 py-2.5 px-3 rounded-xl border border-red-200">
+              {error}
             </p>
           )}
 
-          {/* Botón */}
           <button
             type="submit"
-            className="w-full rounded-full bg-taupe-baby px-5 py-3.5 text-xs md:text-sm font-bold uppercase tracking-wide text-crema hover:bg-taupe-dark shadow-xs hover:shadow-md active:scale-98 transition-all duration-300 cursor-pointer"
+            disabled={submitting}
+            className="w-full rounded-full bg-taupe-baby px-5 py-3.5 text-xs md:text-sm font-bold uppercase tracking-wide text-crema hover:bg-taupe-dark shadow-xs hover:shadow-md active:scale-98 transition-all duration-300 cursor-pointer disabled:opacity-50"
           >
-            Iniciar Sesión
+            {submitting ? "Verificando..." : "Ingresar"}
           </button>
 
-          {/* Divisor Google */}
-          <div className="my-6 flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-taupe-baby/45">
+          <div className="my-5 flex items-center gap-3 text-[11px] font-bold uppercase tracking-wider text-taupe-baby/50">
             <span className="h-px flex-1 bg-taupe-baby/15" />
-            o continúa con
+            <span>O continúa con</span>
             <span className="h-px flex-1 bg-taupe-baby/15" />
           </div>
 
           <div className="flex justify-center">
             <GoogleLogin
               onSuccess={handleGoogleSuccess}
-              onError={() =>
-                setFeedback({
-                  success: false,
-                  message: "No se pudo iniciar sesión con Google",
-                })
-              }
-              text="continue_with"
+              onError={() => setError("No se pudo completar el acceso con Google")}
+              shape="pill"
+              text="signin_with"
             />
           </div>
 

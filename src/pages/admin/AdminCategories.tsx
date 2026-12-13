@@ -91,10 +91,14 @@ export const AdminCategories = () => {
           </h2>
           <form onSubmit={handleCreate} className="flex flex-col gap-4">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-taupe-dark mb-1.5">
+              <label
+                htmlFor="new-category-name"
+                className="block text-xs font-bold uppercase tracking-wider text-taupe-dark mb-1.5"
+              >
                 Nombre *
               </label>
               <input
+                id="new-category-name"
                 value={newName}
                 onChange={(e) => {
                   setNewName(e.target.value);
@@ -129,7 +133,7 @@ export const AdminCategories = () => {
         <div className="rounded-3xl border border-pink-baby/25 bg-white p-6 md:p-8 shadow-xs">
           <h2 className="font-serif-baby text-lg font-bold text-taupe-dark mb-5">
             Categorías actuales
-            <span className="ml-2 text-xs font-semibold text-taupe-baby/60">
+            <span className="ml-2 text-xs font-semibold text-taupe-baby/60 price-tabular">
               ({categories.length})
             </span>
           </h2>
@@ -144,12 +148,14 @@ export const AdminCategories = () => {
                 </span>
                 <div className="flex gap-3">
                   <button
+                    type="button"
                     onClick={() => handleEditOpen(cat)}
                     className="text-pink-baby hover:text-taupe-dark font-bold text-xs uppercase transition-colors cursor-pointer"
                   >
                     Editar
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleDelete(cat.category_id)}
                     className="text-red-500 hover:text-red-700 font-bold text-xs uppercase transition-colors cursor-pointer"
                   >

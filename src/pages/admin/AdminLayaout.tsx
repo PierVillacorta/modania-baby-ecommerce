@@ -4,7 +4,6 @@ import type { UserRole } from "../../types/types";
 
 type MenuItem = { to: string; label: string; icon: string; roles: UserRole[] };
 
-// Cada opción declara qué roles la ven: el vendedor solo recibe Órdenes y Productos
 const menu: MenuItem[] = [
   { to: "/admin", label: "Dashboard", icon: "📊", roles: ["ADMIN"] },
   { to: "/admin/orders", label: "Órdenes", icon: "🧾", roles: ["ADMIN", "SELLER"] },
@@ -16,7 +15,6 @@ const menu: MenuItem[] = [
 export const AdminLayout = () => {
   const { user } = useAuthStore();
 
-  // Solo personal de la tienda entra al panel; el cliente vuelve a la tienda
   if (!user || (user.role !== "ADMIN" && user.role !== "SELLER")) {
     return <Navigate to="/" replace />;
   }

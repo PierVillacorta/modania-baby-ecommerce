@@ -40,21 +40,28 @@ export const makeUser = (over: Partial<PublicUser> = {}): PublicUser => ({
   email: "ana@gmail.com",
   role: "CUSTOMER",
   account_status: "ACTIVE",
-  address: "Av. Providencia 1234",
+  address: "Av. Grecia 4500",
   region: "Región Metropolitana",
-  commune: "Providencia",
+  commune: "Peñalolén",
   ...over,
 });
 
 export const makeProduct = (over: Partial<Product> = {}): Product => ({
   product_id: 1,
-  product_code: "FL-001",
-  product_name: "Rosas Rojas",
+  product_code: "BOD-001",
+  product_name: "Body Algodón Clásico",
   image_url: "data:image/gif;base64,R0lGODlhAQABAAAAACw=",
-  stock: 10,
-  price: 15000,
-  description: "Ramo de 12 rosas",
-  category_id: 1,
+  stock: 18,
+  price: 11990,
+  offer_price: null,
+  description: "Body hipoalergénico de algodón ultra suave para el uso diario.",
+  category_id: 2,
+  critical_stock: 4,
+  sizes: [
+    { size_name: "0-3 Meses", stock: 6 },
+    { size_name: "3-6 Meses", stock: 6 },
+    { size_name: "6-12 Meses", stock: 6 },
+  ],
   ...over,
 });
 
@@ -67,8 +74,8 @@ export const makeCartProduct = (over: Partial<CartProduct> = {}): CartProduct =>
 export const makeOrderSummary = (over: Partial<OrderSummary> = {}): OrderSummary => ({
   order_id: 101,
   status: "PAID",
-  total: 20000,
-  created_at: "2026-10-15T14:30:00Z",
+  total: 11990,
+  created_at: "2026-12-12T18:45:00Z",
   customer_name: "Ana Pérez",
   customer_email: "ana@gmail.com",
   ...over,
@@ -76,17 +83,17 @@ export const makeOrderSummary = (over: Partial<OrderSummary> = {}): OrderSummary
 
 export const makeOrder = (over: Partial<Order> = {}): Order => ({
   ...makeOrderSummary(over),
-  address: "Av. Providencia 1234",
+  address: "Av. Grecia 4500",
   region: "Región Metropolitana",
-  commune: "Providencia",
+  commune: "Peñalolén",
   notes: "Dejar en conserjería",
   items: [
     {
       product_id: 1,
-      product_name: "Rosas Rojas",
-      unit_price: 10000,
-      quantity: 2,
-      subtotal: 20000,
+      product_name: "Body Algodón Clásico (3-6 Meses)",
+      unit_price: 11990,
+      quantity: 1,
+      subtotal: 11990,
     },
   ],
   ...over,

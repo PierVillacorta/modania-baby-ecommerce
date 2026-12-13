@@ -1,35 +1,67 @@
-import type { UserRow } from "../../types/types"; 
+import type { UserRow } from "../../types/types";
+
+type EditableUserField = "full_name" | "role" | "account_status";
 
 interface UserModalProps {
   selected: UserRow | null;
   saving: boolean;
-  onChange: (field: keyof UserRow, value: string) => void;
+  onChange: (field: EditableUserField, value: string) => void;
   onSave: () => void;
 }
 
-export const UserModal = ({ selected, saving, onChange, onSave }: UserModalProps) => {
+const inputClass =
+  "w-full rounded-full border border-pink-baby/35 bg-crema/50 px-5 py-2.5 text-sm text-taupe-dark outline-none focus:border-taupe-baby focus:bg-white transition-all";
+
+const labelClass =
+  "block text-xs font-bold uppercase tracking-wider text-taupe-dark mb-1";
+
+export const UserModal = ({
+  selected,
+  saving,
+  onChange,
+  onSave,
+}: UserModalProps) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (saving || !selected) return;
+    onSave();
+  };
+
   return (
     <dialog id="modal_edit_user" className="modal">
-      <div className="modal-box bg-white text-brown-pc">
-        <h3 className="font-bold text-lg uppercase mb-6">Editar usuario</h3>
+      <div className="modal-box bg-white text-taupe-baby rounded-3xl border border-pink-baby/25">
+        <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-pink-baby">
+          Usuarios
+        </span>
+        <h3 className="font-serif-baby font-bold text-xl text-taupe-dark mb-5">
+          Editar usuario
+        </h3>
 
         {selected && (
-          <div className="flex flex-col gap-4 ">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div>
-              <label className="block text-sm font-semibold mb-1">Nombre</label>
+              <label htmlFor="edit-user-name" className={labelClass}>
+                Nombre *
+              </label>
               <input
+                id="edit-user-name"
                 value={selected.full_name}
                 onChange={(e) => onChange("full_name", e.target.value)}
-                className="w-full rounded-lg border border-brown-pc/20 bg-white-semi px-4 py-3 text-brown-pc outline-none focus:border-brown-pc/60 focus:ring-2 focus:ring-brown-pc/10 transition-all"
+                maxLength={100}
+                required
+                className={inputClass}
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold mb-1">Rol</label>
+              <label htmlFor="edit-user-role" className={labelClass}>
+                Rol
+              </label>
               <select
+                id="edit-user-role"
                 value={selected.role}
                 onChange={(e) => onChange("role", e.target.value)}
-                className="w-full rounded-lg border border-brown-pc/20 bg-white-semi px-4 py-3 text-brown-pc outline-none"
+                className={inputClass}
               >
                 <option value="ADMIN">Admin</option>
                 <option value="SELLER">Seller</option>
@@ -38,34 +70,46 @@ export const UserModal = ({ selected, saving, onChange, onSave }: UserModalProps
             </div>
 
             <div>
-              <label className="block text-sm font-semibold mb-1">Estado</label>
+              <label htmlFor="edit-user-status" className={labelClass}>
+                Estado
+              </label>
               <select
+                id="edit-user-status"
                 value={selected.account_status}
                 onChange={(e) => onChange("account_status", e.target.value)}
-                className="w-full rounded-lg border border-brown-pc/20 bg-white-semi px-4 py-3 text-brown-pc outline-none"
+                className={inputClass}
               >
                 <option value="ACTIVE">Activo</option>
                 <option value="INACTIVE">Inactivo</option>
               </select>
             </div>
-          </div>
-        )}
 
-        <div className="modal-action">
-          <form method="dialog">
-            <button className="btn btn-ghost mr-2">Cancelar</button>
+            <div className="modal-action flex justify-end gap-2 mt-4">
+              <button
+                type="button"
+                onClick={() => {
+                  const dialog = document.getElementById(
+                    "modal_edit_user",
+                  ) as HTMLDialogElement | null;
+                  dialog?.close();
+                }}
+                className="px-5 py-2.5 rounded-full text-xs font-bold uppercase text-taupe-baby hover:bg-crema transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="px-6 py-2.5 rounded-full bg-taupe-baby text-crema hover:bg-taupe-dark text-xs font-bold uppercase tracking-wide disabled:opacity-50 cursor-pointer transition-colors"
+              >
+                {saving ? "Guardando..." : "Guardar cambios"}
+              </button>
+            </div>
           </form>
-          <button
-            onClick={onSave}
-            disabled={saving}
-            className="btn bg-amber-950 text-white hover:bg-amber-900 border-none disabled:opacity-50 cursor-pointer"
-          >
-            {saving ? "Guardando..." : "Guardar cambios"}
-          </button>
-        </div>
+        )}
       </div>
       <form method="dialog" className="modal-backdrop">
-        <button>Cerrar</button>
+        <button type="submit">Cerrar</button>
       </form>
     </dialog>
   );

@@ -35,7 +35,7 @@ export const AdminUsers = () => {
   }, [fetchUsers]);
 
   const toggleModal = (id: string, open: boolean) => {
-    const el = document.getElementById(id) as HTMLDialogElement;
+    const el = document.getElementById(id) as HTMLDialogElement | null;
     if (el) open ? el.showModal() : el.close();
   };
 
@@ -107,6 +107,7 @@ export const AdminUsers = () => {
           </p>
         </div>
         <button
+          type="button"
           onClick={openCreate}
           className="rounded-full bg-taupe-baby px-6 py-3 text-xs md:text-sm font-bold uppercase tracking-wide text-crema hover:bg-taupe-dark transition-colors cursor-pointer shadow-xs w-full sm:w-auto"
         >
@@ -123,7 +124,7 @@ export const AdminUsers = () => {
                   <th key={h} className="px-6 py-4 text-left">
                     {h}
                   </th>
-                )
+                ),
               )}
             </tr>
           </thead>
@@ -135,7 +136,7 @@ export const AdminUsers = () => {
                   key={u.user_id}
                   className="hover:bg-crema/60 transition-colors"
                 >
-                  <td className="px-6 py-4 text-taupe-baby/60 font-semibold">
+                  <td className="px-6 py-4 text-taupe-baby/60 font-semibold price-tabular">
                     #{u.user_id}
                   </td>
                   <td className="px-6 py-4 font-bold text-taupe-dark">
@@ -166,12 +167,14 @@ export const AdminUsers = () => {
                   </td>
                   <td className="px-6 py-4 flex gap-3">
                     <button
+                      type="button"
                       onClick={() => openEdit(u)}
                       className="text-pink-baby hover:text-taupe-dark font-bold text-xs uppercase cursor-pointer transition-colors"
                     >
                       Editar
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleDelete(u)}
                       className="text-red-500 hover:text-red-700 font-bold text-xs uppercase cursor-pointer transition-colors"
                     >

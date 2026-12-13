@@ -1,27 +1,48 @@
+import { useState } from "react";
 import { useLocation, Link, useNavigate } from "react-router-dom";
 import type { Order } from "../../types/types";
+import { useOrderStore } from "../../store/orderStore";
 import { formatCLP } from "../../utils/format";
+
+type PaymentErrorState = {
+  order?: Order;
+  errorMessage?: string;
+} | null;
 
 export const PaymentError = () => {
   const { state } = useLocation();
   const navigate = useNavigate();
-  const order = (state as { order?: Order } | null)?.order;
+  const typedState = state as PaymentErrorState;
+  const order = typedState?.order;
 
-  const retry = () => {
-    navigate("/checkout", {
-      state: order
-        ? {
-            form: {
-              full_name: order.customer_name,
-              email: order.customer_email,
-              address: order.address,
-              region: order.region,
-              commune: order.commune,
-              notes: order.notes ?? "",
-            },
-          }
-        : undefined,
-    });
+  const { createPaymentPreference } = useOrderStore();
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(
+    typedState?.errorMessage ?? null,
+  );
+
+  const retry = async () => {
+    if (retrying) return;
+    if (!order) {
+      navigate("/checkout");
+      return;
+    }
+
+    setRetrying(true);
+    setRetryError(null);
+
+    try {
+      const preference = await createPaymentPreference(order.order_id);
+      if (!preference.success) {
+        setRetrying(false);
+        setRetryError(preference.message);
+        return;
+      }
+      window.location.assign(preference.data.init_point);
+    } catch {
+      setRetrying(false);
+      setRetryError("No se pudo generar el enlace de pago nuevamente.");
+    }
   };
 
   return (
@@ -38,24 +59,32 @@ export const PaymentError = () => {
         </h1>
         <div className="mx-auto mt-3 h-1 w-14 rounded-full bg-red-400" />
         <p className="mt-4 text-sm text-taupe-baby/85 leading-relaxed">
-          Hubo un problema al procesar tu pago. No se realizó ningún cobro y
+          Mercado Pago no pudo procesar tu pago. No se realizó ningún cobro y
           tus prendas siguen guardadas en el carrito.
         </p>
         {order && (
           <p className="mt-3 text-sm text-taupe-baby/80">
             Monto del intento:{" "}
-            <span className="font-extrabold text-taupe-dark">
+            <span className="font-extrabold text-taupe-dark price-tabular">
               {formatCLP(order.total)}
             </span>
           </p>
         )}
 
+        {retryError && (
+          <p className="mt-4 text-xs font-bold text-red-600 bg-red-50 py-2.5 px-3 rounded-xl border border-red-200">
+            {retryError}
+          </p>
+        )}
+
         <div className="mt-8 flex flex-col sm:flex-row gap-4">
           <button
+            type="button"
             onClick={retry}
-            className="flex-1 rounded-full bg-taupe-baby px-6 py-3.5 text-xs md:text-sm font-bold uppercase tracking-wide text-crema transition-all duration-300 hover:bg-taupe-dark shadow-xs hover:shadow-md cursor-pointer"
+            disabled={retrying}
+            className="flex-1 rounded-full bg-taupe-baby px-6 py-3.5 text-xs md:text-sm font-bold uppercase tracking-wide text-crema transition-all duration-300 hover:bg-taupe-dark shadow-xs hover:shadow-md cursor-pointer disabled:opacity-50"
           >
-            Volver a intentar
+            {retrying ? "Redirigiendo..." : "Volver a intentar"}
           </button>
 
           <Link

@@ -1,4 +1,3 @@
-// src/store/authStore.ts
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { PublicUser, RegisterData } from "../types/types";
@@ -43,7 +42,7 @@ export const useAuthStore = create<AuthState>()(
             body: data,
           });
           set({ loading: false });
-          return { success: true, message: "Cuenta creada correctamente!!" };
+          return { success: true, message: "Cuenta creada correctamente" };
         } catch (error) {
           const message = errorMessage(error);
           set({ loading: false, authError: message });
@@ -59,13 +58,14 @@ export const useAuthStore = create<AuthState>()(
             body: { email, password },
           });
           set({ user: data.user, token: data.token, loading: false });
-          return { success: true, message: "Bienvenido!" };
+          return { success: true, message: "Bienvenida a Modania Baby" };
         } catch (error) {
           const message = errorMessage(error);
           set({ loading: false, authError: message });
           return { success: false, message };
         }
       },
+
       loginWithGoogle: async (credential) => {
         set({ loading: true, authError: null });
         try {
@@ -74,7 +74,7 @@ export const useAuthStore = create<AuthState>()(
             body: { credential },
           });
           set({ user: data.user, token: data.token, loading: false });
-          return { success: true, message: "Bienvenido!" };
+          return { success: true, message: "Bienvenida a Modania Baby" };
         } catch (error) {
           const message = errorMessage(error);
           set({ loading: false, authError: message });
@@ -82,10 +82,10 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      logout: () => set({ user: null, token: null }),
+      logout: () => set({ user: null, token: null, authError: null }),
     }),
     {
-      name: "floreria-auth",
+      name: "modania-auth",
       partialize: (state) => ({ user: state.user, token: state.token }),
     },
   ),

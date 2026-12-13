@@ -8,6 +8,12 @@ type CreateUserModalProps = {
   onCreate: () => void;
 };
 
+const inputClass =
+  "w-full rounded-full border border-pink-baby/35 bg-crema/50 px-5 py-2.5 text-sm text-taupe-dark outline-none focus:border-taupe-baby focus:bg-white transition-all";
+
+const labelClass =
+  "block text-xs font-bold uppercase tracking-wider text-taupe-dark mb-1";
+
 export const CreateUserModal = ({
   newUser,
   creating,
@@ -15,55 +21,62 @@ export const CreateUserModal = ({
   onClose,
   onCreate,
 }: CreateUserModalProps) => {
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (creating) return;
     onCreate();
   };
-
-  const inputClass =
-    "w-full rounded-full border border-pink-baby/35 bg-crema/50 px-5 py-2.5 text-sm text-taupe-dark outline-none focus:border-taupe-baby focus:bg-white transition-all";
 
   return (
     <dialog id="modal_create_user" className="modal">
       <div className="modal-box bg-white text-taupe-baby rounded-3xl border border-pink-baby/25">
+        <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-pink-baby">
+          Administración
+        </span>
         <h3 className="font-serif-baby font-bold text-xl text-taupe-dark mb-5">
           Crear Nuevo Usuario
         </h3>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-taupe-dark mb-1">
-              Nombre Completo
+            <label htmlFor="create-user-name" className={labelClass}>
+              Nombre Completo *
             </label>
             <input
+              id="create-user-name"
               type="text"
               value={newUser.full_name}
               onChange={(e) => onChange("full_name", e.target.value)}
               className={inputClass}
               placeholder="Nombre completo"
-              maxLength={50}
+              maxLength={100}
               required
             />
           </div>
+
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-taupe-dark mb-1">
-              Email
+            <label htmlFor="create-user-email" className={labelClass}>
+              Email *
             </label>
             <input
+              id="create-user-email"
               type="email"
               value={newUser.email}
               onChange={(e) => onChange("email", e.target.value)}
               className={inputClass}
               placeholder="vendedor@gmail.com"
               autoComplete="username"
+              maxLength={100}
               required
             />
           </div>
+
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-taupe-dark mb-1">
-              Contraseña
+            <label htmlFor="create-user-password" className={labelClass}>
+              Contraseña (4 a 10 caracteres) *
             </label>
             <input
+              id="create-user-password"
               type="password"
               value={newUser.password}
               onChange={(e) => onChange("password", e.target.value)}
@@ -75,11 +88,13 @@ export const CreateUserModal = ({
               required
             />
           </div>
+
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-taupe-dark mb-1">
-              Rol
+            <label htmlFor="create-user-role" className={labelClass}>
+              Rol *
             </label>
             <select
+              id="create-user-role"
               value={newUser.role}
               onChange={(e) => onChange("role", e.target.value)}
               className={inputClass}
@@ -88,11 +103,13 @@ export const CreateUserModal = ({
               <option value="SELLER">SELLER</option>
             </select>
           </div>
+
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-taupe-dark mb-1">
-              Dirección
+            <label htmlFor="create-user-address" className={labelClass}>
+              Dirección *
             </label>
             <input
+              id="create-user-address"
               type="text"
               value={newUser.address ?? ""}
               onChange={(e) => onChange("address", e.target.value)}
@@ -102,12 +119,14 @@ export const CreateUserModal = ({
               required
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-taupe-dark mb-1">
-                Región
+              <label htmlFor="create-user-region" className={labelClass}>
+                Región *
               </label>
               <input
+                id="create-user-region"
                 type="text"
                 value={newUser.region ?? ""}
                 onChange={(e) => onChange("region", e.target.value)}
@@ -119,10 +138,11 @@ export const CreateUserModal = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-taupe-dark mb-1">
-                Comuna
+              <label htmlFor="create-user-commune" className={labelClass}>
+                Comuna *
               </label>
               <input
+                id="create-user-commune"
                 type="text"
                 value={newUser.commune ?? ""}
                 onChange={(e) => onChange("commune", e.target.value)}

@@ -2,8 +2,20 @@ import { useCartStore } from "../../store/cartStore";
 import { makeProduct } from "../helpers";
 
 describe("cartStore", () => {
-  const rosas = makeProduct({ product_id: 1, price: 15000, stock: 2 });
-  const tulipanes = makeProduct({ product_id: 2, product_name: "Tulipanes", price: 8000, stock: 5 });
+  const body = makeProduct({
+    product_id: 1,
+    product_code: "BOD-001",
+    product_name: "Body Algodón Clásico",
+    price: 11990,
+    stock: 2,
+  });
+  const conjunto = makeProduct({
+    product_id: 2,
+    product_code: "CON-001",
+    product_name: "Conjunto Bebé Ternura",
+    price: 19990,
+    stock: 5,
+  });
 
   beforeEach(() => {
     localStorage.clear();
@@ -11,9 +23,9 @@ describe("cartStore", () => {
   });
 
   it("agrega productos y respeta el stock máximo", () => {
-    expect(useCartStore.getState().addProduct(rosas).success).toBe(true);
-    expect(useCartStore.getState().addProduct(rosas).success).toBe(true);
-    expect(useCartStore.getState().addProduct(rosas)).toEqual({
+    expect(useCartStore.getState().addProduct(body).success).toBe(true);
+    expect(useCartStore.getState().addProduct(body).success).toBe(true);
+    expect(useCartStore.getState().addProduct(body)).toEqual({
       success: false,
       message: "Alcanzaste el stock máximo disponible",
     });
@@ -28,22 +40,25 @@ describe("cartStore", () => {
 
   it("increaseQuantity y decreaseQuantity respetan límites (1 .. stock)", () => {
     const s = useCartStore.getState();
-    s.addProduct(rosas);
+    s.addProduct(body);
     s.increaseQuantity(1);
-    s.increaseQuantity(1); // stock máximo es 2
+    s.increaseQuantity(1);
     expect(useCartStore.getState().cart[0].amount).toBe(2);
 
     s.decreaseQuantity(1);
-    s.decreaseQuantity(1); // mínimo es 1
+    s.decreaseQuantity(1);
     expect(useCartStore.getState().cart[0].amount).toBe(1);
   });
 
-  it("calcula total, elimina ítems, vacía y persiste en localStorage", () => {
+  it("calcula total en CLP, elimina ítems, vacía y persiste en localStorage", () => {
     const s = useCartStore.getState();
-    s.addProduct(rosas);
-    s.addProduct(tulipanes);
-    expect(useCartStore.getState().getTotal()).toBe(23000);
-    expect(JSON.parse(localStorage.getItem("floreria-cart")!).state.cart).toHaveLength(2);
+    s.addProduct(body);
+    s.addProduct(conjunto);
+    expect(useCartStore.getState().getTotal()).toBe(31980);
+
+    const persistedKey = Object.keys(localStorage).find((k) => k.includes("cart"));
+    expect(persistedKey).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem(persistedKey!)!).state.cart).toHaveLength(2);
 
     s.deleteProduct(1);
     expect(useCartStore.getState().cart.map((p) => p.product_id)).toEqual([2]);

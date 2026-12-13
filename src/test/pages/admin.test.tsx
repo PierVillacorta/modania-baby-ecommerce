@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import {  screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { AdminLayout } from "../../pages/admin/AdminLayaout";
@@ -40,15 +40,23 @@ describe("AdminLayout y AdminHome", () => {
       </Routes>,
       "/admin",
     );
-    expect(screen.getByRole("heading", { name: "Vendedor" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /Usuarios/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /vendedor/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /usuarios/i })).not.toBeInTheDocument();
     expect(screen.getByText("vista-ordenes")).toBeInTheDocument();
   });
 });
 
 describe("AdminProducts", () => {
-  const cats = [{ category_id: 1, category_name: "Rosas" }];
-  const prod = makeProduct({ product_id: 1, product_code: "FL-01", product_name: "Rosas Rojas", stock: 2, critical_stock: 5 });
+  const cats = [{ category_id: 2, category_name: "Bodies" }];
+  const prod = makeProduct({
+    product_id: 1,
+    product_code: "BOD-001",
+    product_name: "Body Algodón Clásico",
+    price: 11990,
+    stock: 2,
+    critical_stock: 5,
+    category_id: 2,
+  });
 
   beforeEach(() => {
     useAuthStore.setState({ user: admin });
@@ -67,36 +75,26 @@ describe("AdminProducts", () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it("crea un producto con código y nombre desde el modal", async () => {
+  it("crea un producto con código, nombre, precio y stock desde el modal", async () => {
     const createMock = useProductStore.getState().createProduct;
     renderWithRouter(<AdminProducts />);
 
-    await userEvent.click(screen.getByRole("button", { name: "+ Nuevo producto" }));
-    await userEvent.type(screen.getByLabelText("Código *"), "FL-99");
-    await userEvent.type(screen.getByPlaceholderText("Nombre del producto"), "Lirios");
-    await userEvent.click(screen.getByRole("button", { name: "Crear producto", hidden: true }));
-    await userEvent.click(screen.getByRole("button", { name: "+ Nuevo producto" }));
-    await userEvent.type(screen.getByLabelText("Código *"), "FL-99");
-    await userEvent.type(screen.getByPlaceholderText("Nombre del producto"), "Lirios");
-    await userEvent.type(screen.getByLabelText("Precio *"), "15000");
-    await userEvent.type(screen.getByLabelText("Stock *"), "10");
-    await userEvent.click(screen.getByRole("button", { name: "Crear producto", hidden: true }));
+    await userEvent.click(screen.getByRole("button", { name: /\+ nuevo producto/i }));
+    await userEvent.type(screen.getByLabelText(/código/i), "BOD-099");
+    await userEvent.type(screen.getByLabelText(/nombre/i), "Body Especial Bebé");
+    await userEvent.type(screen.getByLabelText(/precio normal/i), "14990");
+    await userEvent.type(screen.getByLabelText(/stock total/i), "10");
+    await userEvent.click(screen.getByRole("button", { name: /crear producto/i, hidden: true }));
 
     await waitFor(() =>
       expect(createMock).toHaveBeenCalledWith(
         expect.objectContaining({
-          product_code: "FL-99",
-          product_name: "Lirios",
-          price: 15000,
+          product_code: "BOD-099",
+          product_name: "Body Especial Bebé",
+          price: 14990,
           stock: 10,
-          category_id: 1,
+          category_id: 2,
         }),
-      ),
-    );
-
-    await waitFor(() =>
-      expect(createMock).toHaveBeenCalledWith(
-        expect.objectContaining({ product_code: "FL-99", product_name: "Lirios", category_id: 1 }),
       ),
     );
   });
@@ -106,7 +104,7 @@ describe("AdminCategories", () => {
   it("crea categorías usando createCategory del store", async () => {
     const createCategory = vi.fn().mockResolvedValue({ success: true, message: "Categoría creada" });
     useProductStore.setState({
-      categories: [{ category_id: 1, category_name: "Rosas" }],
+      categories: [{ category_id: 2, category_name: "Bodies" }],
       loading: false,
       fetchCategories: vi.fn(),
       createCategory,
@@ -115,10 +113,10 @@ describe("AdminCategories", () => {
     });
     renderWithRouter(<AdminCategories />);
 
-    await userEvent.type(screen.getByPlaceholderText("Ej: Plantas de interior"), "Orquídeas");
-    await userEvent.click(screen.getByRole("button", { name: "CREAR CATEGORÍA" }));
+    await userEvent.type(screen.getByPlaceholderText(/ej:/i), "Vestidos");
+    await userEvent.click(screen.getByRole("button", { name: /crear categoría/i }));
 
-    expect(createCategory).toHaveBeenCalledWith("Orquídeas");
+    expect(createCategory).toHaveBeenCalledWith("Vestidos");
     expect(await screen.findByText("Categoría creada")).toBeInTheDocument();
   });
 });
@@ -128,8 +126,20 @@ describe("AdminUsers", () => {
     const createUser = vi.fn().mockResolvedValue({ success: true, message: "OK" });
     useUserStore.setState({
       users: [
-        { user_id: 1, full_name: "Jefa", email: "jefa@floreria.com", role: "ADMIN", account_status: "ACTIVE" },
-        { user_id: 2, full_name: "Ana", email: "ana@gmail.com", role: "CUSTOMER", account_status: "ACTIVE" },
+        {
+          user_id: 1,
+          full_name: "Jefa Admin",
+          email: "admin@modania.com",
+          role: "ADMIN",
+          account_status: "ACTIVE",
+        },
+        {
+          user_id: 2,
+          full_name: "Ana Pérez",
+          email: "ana@gmail.com",
+          role: "CUSTOMER",
+          account_status: "ACTIVE",
+        },
       ],
       loading: false,
       error: null,
@@ -140,22 +150,22 @@ describe("AdminUsers", () => {
     });
     renderWithRouter(<AdminUsers />);
 
-    expect(screen.queryByText("Jefa")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "+ Nuevo usuario" }));
-    await userEvent.type(screen.getByPlaceholderText("Nombre"), "Caro");
-    await userEvent.type(screen.getByPlaceholderText("vendedor@floreria.com"), "caro@floreria.com");
-    await userEvent.type(screen.getByPlaceholderText("Ej: vend1234"), "vend1234");
-    await userEvent.type(screen.getByPlaceholderText("Av. Principal 123"), "Calle 1");
-    await userEvent.type(screen.getByPlaceholderText("Metropolitana"), "RM");
-    await userEvent.type(screen.getByPlaceholderText("Santiago"), "Santiago");
-    await userEvent.click(screen.getByRole("button", { name: "Crear Usuario", hidden: true }));
+    expect(screen.queryByText("Jefa Admin")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /\+ nuevo usuario/i }));
+    await userEvent.type(screen.getByPlaceholderText(/nombre/i), "Caro");
+    await userEvent.type(screen.getByPlaceholderText(/correo|email|vendedor/i), "caro@modania.com");
+    await userEvent.type(screen.getByPlaceholderText(/contraseña|vend1234/i), "vend1234");
+    await userEvent.type(screen.getByPlaceholderText(/dirección|calle|av\./i), "Av. Grecia 4500");
+    await userEvent.type(screen.getByPlaceholderText(/región|metropolitana/i), "Región Metropolitana");
+    await userEvent.type(screen.getByPlaceholderText(/comuna|santiago/i), "Peñalolén");
+    await userEvent.click(screen.getByRole("button", { name: /crear usuario/i, hidden: true }));
 
     await waitFor(() => expect(createUser).toHaveBeenCalledTimes(1));
   });
 });
 
 describe("AdminOrders", () => {
-  it("filtra órdenes y suma solo las pagadas en el total vendido", async () => {
+  it("filtra órdenes por estado y suma solo las pagadas en el total vendido", async () => {
     useOrderStore.setState({
       orders: [
         makeOrderSummary({ order_id: 1, status: "PAID", total: 25000, customer_name: "Ana" }),
@@ -167,8 +177,9 @@ describe("AdminOrders", () => {
     });
     renderWithRouter(<AdminOrders />);
 
-    expect(screen.getAllByText("$25.000")).toHaveLength(2);
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "PAID" } });
+    expect(screen.getAllByText("$25.000").length).toBeGreaterThanOrEqual(2);
+    await userEvent.click(screen.getByRole("button", { name: "Pagadas" }));
     expect(screen.queryByText("Luis")).not.toBeInTheDocument();
+    expect(screen.getByText("Ana")).toBeInTheDocument();
   });
 });

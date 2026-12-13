@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { useOrderStore } from "../../store/orderStore";
 import { OrderStatusBadge } from "../OrderStatusBadge";
 import { formatCLP, formatDate } from "../../utils/format";
+import { useAuthStore } from "../../store/authStore";
+import { useProductStore } from "../../store/productStore";
 import type { Order } from "../../types/types";
-
-const EMBALAJE_SHALOM = 3;
 
 type OrderProps = {
   orderId: number | null;
@@ -12,10 +12,19 @@ type OrderProps = {
 };
 
 export const OrderDetailModal = ({ orderId, onClose }: OrderProps) => {
-  const { fetchOrder } = useOrderStore();
+  const { fetchOrder, updateOrderStatus, createPaymentPreference } =
+    useOrderStore();
+  const { user } = useAuthStore();
+  const { fetchProducts } = useProductStore();
+
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [retryingPayment, setRetryingPayment] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
+
+  const isStaff = user?.role === "ADMIN" || user?.role === "SELLER";
 
   useEffect(() => {
     if (orderId === null) return;
@@ -23,7 +32,9 @@ export const OrderDetailModal = ({ orderId, onClose }: OrderProps) => {
     let cancelled = false;
     setOrder(null);
     setError(null);
+    setStatusError(null);
     setCopied(false);
+    setRetryingPayment(false);
 
     fetchOrder(orderId).then((result) => {
       if (cancelled) return;
@@ -47,22 +58,78 @@ export const OrderDetailModal = ({ orderId, onClose }: OrderProps) => {
 
   if (orderId === null) return null;
 
-  const handleCopyShalom = () => {
+  const handleCopyDespacho = async () => {
     if (!order) return;
     const ficha = [
-      `📦 ENVÍO SHALOM - MODANIA BABY (Orden #${order.order_id})`,
+      `📦 DESPACHO - MODANIA BABY (Orden #${order.order_id})`,
       `• Destinatario: ${order.customer_name}`,
-      `• Documento / Celular: ${order.address}`,
-      `• Provincia: ${order.region}`,
-      `• ${order.commune}`,
+      `• Dirección: ${order.address}`,
+      `• Región: ${order.region}`,
+      `• Comuna: ${order.commune}`,
       order.notes ? `• Notas: ${order.notes}` : "",
     ]
       .filter(Boolean)
       .join("\n");
 
-    navigator.clipboard.writeText(ficha);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2200);
+    try {
+      await navigator.clipboard.writeText(ficha);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2200);
+    } catch {
+      setStatusError("No se pudo copiar la ficha al portapapeles.");
+    }
+  };
+
+  const handleCancelOrder = async () => {
+    if (!order || updatingStatus) return;
+
+    const msg =
+      order.status === "PAID"
+        ? `¿Anular la orden #${order.order_id} y devolver el stock al inventario?`
+        : `¿Anular la orden #${order.order_id}?`;
+
+    if (!confirm(msg)) return;
+
+    setUpdatingStatus(true);
+    setStatusError(null);
+
+    try {
+      const res = await updateOrderStatus(order.order_id, "CANCELLED");
+      setUpdatingStatus(false);
+
+      if (!res.success) {
+        setStatusError(res.message);
+        return;
+      }
+
+      setOrder(res.data);
+      await fetchProducts();
+    } catch {
+      setUpdatingStatus(false);
+      setStatusError("No se pudo actualizar el estado de la orden.");
+    }
+  };
+
+  const handleRetryPayment = async () => {
+    if (!order || retryingPayment) return;
+
+    setRetryingPayment(true);
+    setStatusError(null);
+
+    try {
+      const pref = await createPaymentPreference(order.order_id);
+      setRetryingPayment(false);
+
+      if (!pref.success) {
+        setStatusError(pref.message);
+        return;
+      }
+
+      window.location.assign(pref.data.init_point);
+    } catch {
+      setRetryingPayment(false);
+      setStatusError("No se pudo generar el enlace de pago en Mercado Pago.");
+    }
   };
 
   return (
@@ -75,10 +142,10 @@ export const OrderDetailModal = ({ orderId, onClose }: OrderProps) => {
         <div className="flex items-start justify-between gap-4 mb-1">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-pink-baby">
-              Comprobante de pedido
+              Detalle de compra
             </span>
             <h3 className="font-serif-baby font-bold text-2xl text-taupe-dark">
-              Orden #{orderId}
+              Comprobante de pedido
             </h3>
           </div>
           <div className="flex items-center gap-2">
@@ -108,22 +175,22 @@ export const OrderDetailModal = ({ orderId, onClose }: OrderProps) => {
 
         {order && (
           <>
-            <p className="text-xs text-taupe-baby/65 mb-5">
-              Registrada el {formatDate(order.created_at)}
+            <p className="text-xs text-taupe-baby/65 mb-5 price-tabular">
+              Registrada el {formatDate(order.created_at)} · Pago vía Mercado Pago
             </p>
 
-            {/* Ficha Shalom */}
+            {/* Datos de despacho */}
             <div className="mb-6 bg-crema/70 p-4 md:p-5 rounded-2xl border border-pink-baby/25">
               <div className="flex items-center justify-between mb-3 pb-2 border-b border-pink-baby/15">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-taupe-dark flex items-center gap-1.5">
-                  🚚 Datos de despacho Shalom
+                  🚚 Datos de despacho
                 </span>
                 <button
                   type="button"
-                  onClick={handleCopyShalom}
+                  onClick={handleCopyDespacho}
                   className="px-3 py-1 rounded-full bg-white border border-pink-baby/35 text-[11px] font-bold text-taupe-dark hover:bg-pink-hover/25 transition-colors cursor-pointer"
                 >
-                  {copied ? "✓ Ficha copiada" : "📋 Copiar datos Shalom"}
+                  {copied ? "✓ Ficha copiada" : "📋 Copiar datos"}
                 </button>
               </div>
 
@@ -138,17 +205,17 @@ export const OrderDetailModal = ({ orderId, onClose }: OrderProps) => {
                   {order.customer_email}
                 </span>
 
-                <span className="text-taupe-baby/70">DNI / Celular</span>
+                <span className="text-taupe-baby/70">Dirección</span>
                 <span className="font-bold text-taupe-dark">
                   {order.address}
                 </span>
 
-                <span className="text-taupe-baby/70">Provincia</span>
+                <span className="text-taupe-baby/70">Región</span>
                 <span className="font-bold text-taupe-dark">
                   {order.region}
                 </span>
 
-                <span className="text-taupe-baby/70">Destino Shalom</span>
+                <span className="text-taupe-baby/70">Comuna</span>
                 <span className="font-bold text-taupe-dark">
                   {order.commune}
                 </span>
@@ -176,28 +243,24 @@ export const OrderDetailModal = ({ orderId, onClose }: OrderProps) => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-taupe-baby/10">
-                  {order.items.map((item) => (
-                    <tr key={item.product_id}>
+                  {order.items.map((item, idx) => (
+                    <tr
+                      key={`${item.product_id}-${item.product_size_id ?? idx}-${item.product_name}`}
+                    >
                       <td className="py-2.5 font-medium text-taupe-dark">
                         {item.product_name}
                       </td>
-                      <td className="py-2.5 text-right">{item.quantity}</td>
-                      <td className="py-2.5 text-right">
+                      <td className="py-2.5 text-right price-tabular">
+                        {item.quantity}
+                      </td>
+                      <td className="py-2.5 text-right price-tabular">
                         {formatCLP(item.unit_price)}
                       </td>
-                      <td className="py-2.5 text-right font-bold text-taupe-dark">
+                      <td className="py-2.5 text-right font-bold text-taupe-dark price-tabular">
                         {formatCLP(item.subtotal)}
                       </td>
                     </tr>
                   ))}
-                  <tr className="bg-pink-hover/10 text-pink-baby font-semibold">
-                    <td colSpan={3} className="py-2.5">
-                      Embalaje seguro Shalom
-                    </td>
-                    <td className="py-2.5 text-right font-bold">
-                      {formatCLP(EMBALAJE_SHALOM)}
-                    </td>
-                  </tr>
                 </tbody>
                 <tfoot>
                   <tr className="border-t-2 border-taupe-baby/15">
@@ -205,9 +268,9 @@ export const OrderDetailModal = ({ orderId, onClose }: OrderProps) => {
                       colSpan={3}
                       className="pt-3 text-right font-bold uppercase text-xs tracking-wider text-taupe-dark"
                     >
-                      Total pagado
+                      Total
                     </td>
-                    <td className="pt-3 text-right text-xl font-extrabold text-taupe-dark">
+                    <td className="pt-3 text-right text-xl font-extrabold text-taupe-dark price-tabular">
                       {formatCLP(order.total)}
                     </td>
                   </tr>
@@ -217,9 +280,46 @@ export const OrderDetailModal = ({ orderId, onClose }: OrderProps) => {
           </>
         )}
 
-        <div className="modal-action mt-6">
+        {statusError && (
+          <p className="mt-4 rounded-xl bg-red-50 border border-red-200 p-3 text-red-600 text-xs font-semibold">
+            {statusError}
+          </p>
+        )}
+
+        <div className="modal-action mt-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {order && !isStaff && order.status === "PENDING" && (
+              <button
+                type="button"
+                disabled={retryingPayment}
+                onClick={handleRetryPayment}
+                className="px-5 py-2.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold uppercase tracking-wide cursor-pointer transition-colors disabled:opacity-50"
+              >
+                {retryingPayment
+                  ? "Redirigiendo..."
+                  : "Pagar en Mercado Pago"}
+              </button>
+            )}
+
+            {order && isStaff && order.status !== "CANCELLED" && (
+              <button
+                type="button"
+                disabled={updatingStatus}
+                onClick={handleCancelOrder}
+                className="px-4 py-2.5 rounded-full border border-red-300 text-red-700 hover:bg-red-50 text-xs font-bold uppercase tracking-wide cursor-pointer transition-colors disabled:opacity-50"
+              >
+                {updatingStatus
+                  ? "Anulando..."
+                  : order.status === "PAID"
+                    ? "Anular y Devolver Stock"
+                    : "Anular Pedido"}
+              </button>
+            )}
+          </div>
+
           <button
-            className="px-6 py-2.5 rounded-full bg-taupe-baby text-crema hover:bg-taupe-dark text-xs font-bold uppercase tracking-wide cursor-pointer transition-colors"
+            type="button"
+            className="ml-auto px-6 py-2.5 rounded-full bg-taupe-baby text-crema hover:bg-taupe-dark text-xs font-bold uppercase tracking-wide cursor-pointer transition-colors"
             onClick={onClose}
           >
             Cerrar

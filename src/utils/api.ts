@@ -47,7 +47,7 @@ const defaultMessage = (status: number): string => {
 };
 
 type RequestOptions = {
-  method?: "GET" | "POST" | "PUT" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
   body?: unknown;
   // Solo las rutas protegidas piden token. Las públicas NO lo envían:
   // si el token estuviera vencido, Spring rechazaría incluso una ruta pública.

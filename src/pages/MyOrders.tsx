@@ -56,7 +56,6 @@ export const MyOrders = () => {
             <table className="w-full text-sm">
               <thead className="bg-taupe-baby text-xs uppercase tracking-wider text-crema">
                 <tr>
-                  <th className="px-6 py-4 text-left">Orden</th>
                   <th className="px-6 py-4 text-left">Fecha</th>
                   <th className="px-6 py-4 text-left">Total</th>
                   <th className="px-6 py-4 text-left">Estado</th>
@@ -69,9 +68,6 @@ export const MyOrders = () => {
                     key={o.order_id}
                     className="transition-colors hover:bg-crema/60"
                   >
-                    <td className="px-6 py-4 font-bold text-taupe-dark">
-                      #{o.order_id}
-                    </td>
                     <td className="px-6 py-4 text-taupe-baby/75">
                       {formatDate(o.created_at)}
                     </td>

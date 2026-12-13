@@ -5,14 +5,16 @@ import { useAuthStore } from "../../store/authStore";
 import { Loading } from "../../components/Loading";
 import { ProductModal } from "../../components/modals/ProductModal";
 import { formatCLP } from "../../utils/format";
-import type { Product, ProductForm } from "../../types/types";
+import type { Product, ProductForm, ProductSize } from "../../types/types";
 
 const emptyForm: ProductForm = {
   product_code: "",
   product_name: "",
   price: 0,
+  offer_price: null,
   stock: 0,
   description: "",
+  sizes: [],
   critical_stock: 0,
   image_url: "",
   category_id: 0,
@@ -45,7 +47,7 @@ export const AdminProducts = () => {
 
   const toggleModal = (show: boolean) => {
     const modal = document.getElementById(
-      "modal_product"
+      "modal_product",
     ) as HTMLDialogElement | null;
     if (modal) show ? modal.showModal() : modal.close();
   };
@@ -57,8 +59,10 @@ export const AdminProducts = () => {
       product_code: product.product_code,
       product_name: product.product_name,
       price: product.price,
+      offer_price: product.offer_price ?? null,
       stock: product.stock,
       description: product.description,
+      sizes: product.sizes ?? [],
       critical_stock: product.critical_stock ?? 0,
       image_url: product.image_url,
       category_id: product.category_id,
@@ -69,25 +73,51 @@ export const AdminProducts = () => {
   const openCreate = () => {
     setMode("create");
     setSelected(null);
-    setForm({ ...emptyForm, category_id: categories[0]?.category_id ?? 0 });
+    setForm({
+      ...emptyForm,
+      sizes: [],
+      category_id: categories[0]?.category_id ?? 0,
+    });
     toggleModal(true);
   };
 
   const handleChange = (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >
+    >,
   ) => {
     const { name, value } = e.target;
+
+    if (name === "offer_price") {
+      setForm((prev) => ({
+        ...prev,
+        offer_price: value === "" ? null : Math.max(0, Number(value)),
+      }));
+      return;
+    }
+
     const isNumericField = [
       "price",
       "stock",
       "critical_stock",
       "category_id",
     ].includes(name);
+
     setForm((prev) => ({
       ...prev,
       [name]: isNumericField ? (value === "" ? 0 : Number(value)) : value,
+    }));
+  };
+
+  const handleSizesChange = (sizes: ProductSize[]) => {
+    const totalStock = sizes.reduce(
+      (acc, item) => acc + (Number(item.stock) || 0),
+      0,
+    );
+    setForm((prev) => ({
+      ...prev,
+      sizes,
+      stock: sizes.length > 0 ? totalStock : prev.stock,
     }));
   };
 
@@ -95,12 +125,21 @@ export const AdminProducts = () => {
     if (!form.product_code.trim())
       return alert("El código del producto es obligatorio");
     if (!form.product_name.trim()) return alert("El nombre es obligatorio");
+    if (mode === "edit" && !selected) return;
+
+    const payload: ProductForm = {
+      ...form,
+      stock:
+        form.sizes.length > 0
+          ? form.sizes.reduce((acc, s) => acc + (Number(s.stock) || 0), 0)
+          : form.stock,
+    };
 
     setSaving(true);
     const result =
       mode === "edit"
-        ? await updateProduct(selected!.product_id, form)
-        : await createProduct(form);
+        ? await updateProduct(selected!.product_id, payload)
+        : await createProduct(payload);
     setSaving(false);
 
     if (result.success) toggleModal(false);
@@ -134,6 +173,7 @@ export const AdminProducts = () => {
         </div>
         {isAdmin && (
           <button
+            type="button"
             onClick={openCreate}
             className="rounded-full bg-taupe-baby px-6 py-3 text-xs md:text-sm font-bold uppercase tracking-wide text-crema hover:bg-taupe-dark transition-colors cursor-pointer shadow-xs w-full sm:w-auto"
           >
@@ -158,6 +198,11 @@ export const AdminProducts = () => {
               {products.map((p) => {
                 const isCritical =
                   p.critical_stock !== undefined && p.stock <= p.critical_stock;
+                const thumb = p.image_url.split(",")[0]?.trim() || "";
+                const hasOffer =
+                  p.offer_price != null &&
+                  p.offer_price > 0 &&
+                  p.offer_price < p.price;
                 return (
                   <tr
                     key={p.product_id}
@@ -166,7 +211,7 @@ export const AdminProducts = () => {
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <img
-                          src={p.image_url}
+                          src={thumb}
                           alt={p.product_name}
                           className="h-11 w-11 rounded-xl object-cover shrink-0 bg-crema border border-pink-baby/20"
                         />
@@ -180,10 +225,21 @@ export const AdminProducts = () => {
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 font-bold text-taupe-dark whitespace-nowrap">
-                      {formatCLP(Number(p.price))}
+                    <td className="px-6 py-4 font-bold text-taupe-dark whitespace-nowrap price-tabular">
+                      {hasOffer ? (
+                        <div className="flex flex-col">
+                          <span className="text-rose-600">
+                            {formatCLP(Number(p.offer_price))}
+                          </span>
+                          <span className="text-xs line-through text-taupe-baby/60">
+                            {formatCLP(Number(p.price))}
+                          </span>
+                        </div>
+                      ) : (
+                        formatCLP(Number(p.price))
+                      )}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap font-semibold">
+                    <td className="px-6 py-4 whitespace-nowrap font-semibold price-tabular">
                       {p.stock}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -201,12 +257,14 @@ export const AdminProducts = () => {
                       {isAdmin ? (
                         <>
                           <button
+                            type="button"
                             onClick={() => openEdit(p)}
                             className="text-pink-baby hover:text-taupe-dark font-bold text-xs uppercase cursor-pointer transition-colors"
                           >
                             Editar
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleDelete(p)}
                             className="text-red-500 hover:text-red-700 font-bold text-xs uppercase cursor-pointer transition-colors"
                           >
@@ -237,6 +295,7 @@ export const AdminProducts = () => {
           categories={categories}
           saving={saving}
           onChange={handleChange}
+          onSizesChange={handleSizesChange}
           onSave={handleSave}
         />
       )}

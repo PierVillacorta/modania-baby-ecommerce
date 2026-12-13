@@ -11,7 +11,6 @@ import { InfoProduct } from "./pages/InfoProduct.tsx";
 import Layout from "./components/Layout.tsx";
 import { Categories } from "./pages/Categories.tsx";
 import { Checkout } from "./pages/payments/Chekout.tsx";
-import { PaymentError } from "./pages/payments/PaymentError.tsx";
 import { PaymentSuccess } from "./pages/payments/PaymentSucess.tsx";
 import { AdminLayout } from "./pages/admin/AdminLayaout.tsx";
 import { AdminUsers } from "./pages/admin/AdminUsers.tsx";
@@ -31,6 +30,8 @@ import { AdminHome } from "./pages/admin/AdminHome.tsx";
 import { RequireRole } from "./components/RequireRole.tsx";
 import { useAuthStore } from "./store/authStore.ts";
 import { configureApi } from "./utils/api.ts";
+import { PaymentResult } from "./pages/payments/PaymentResult.tsx";
+import { PaymentError } from "./pages/payments/PaymentError.tsx";
 
 
 configureApi({
@@ -57,6 +58,7 @@ const router = createBrowserRouter([
       { path: "blogs", element: <BlogsPage /> },
       { path: "blogs/:id", element: <BlogDetail /> },
       { path: "my-orders", element: <MyOrders /> },
+      { path: "payment-result", element: <PaymentResult /> },
       {
         path: "admin",
         element: <AdminLayout />,
