@@ -1,8 +1,8 @@
-// src/store/productStore.ts
 import { create } from "zustand";
 import type { Product, Category, NewProduct } from "../types/types";
 import type { AuhtResponse } from "./authStore";
 import { apiFetch, errorMessage } from "../utils/api";
+
 type ApiProduct = Omit<Product, "image_url" | "description"> & {
   image_url: string | null;
   description: string | null;
@@ -18,12 +18,16 @@ type ProductState = {
   products: Product[];
   categories: Category[];
   loading: boolean;
+  loadingProducts: boolean;
+  loadingCategories: boolean;
+  productsLoaded: boolean;
+  categoriesLoaded: boolean;
   error: string | null;
-  fetchProducts: () => Promise<void>;
+  fetchProducts: (force?: boolean) => Promise<void>;
   createProduct: (data: NewProduct) => Promise<AuhtResponse>;
   updateProduct: (id: number, data: NewProduct) => Promise<AuhtResponse>;
   deleteProduct: (id: number) => Promise<AuhtResponse>;
-  fetchCategories: () => Promise<void>;
+  fetchCategories: (force?: boolean) => Promise<void>;
   createCategory: (name: string) => Promise<AuhtResponse>;
   updateCategory: (id: number, name: string) => Promise<AuhtResponse>;
   deleteCategory: (id: number) => Promise<AuhtResponse>;
@@ -33,17 +37,33 @@ export const useProductStore = create<ProductState>()((set, get) => ({
   products: [],
   categories: [],
   loading: false,
+  loadingProducts: false,
+  loadingCategories: false,
+  productsLoaded: false,
+  categoriesLoaded: false,
   error: null,
 
   // ---------- Productos ----------
-  fetchProducts: async () => {
-    set({ loading: true, error: null });
+  fetchProducts: async (force = false) => {
+    const { loadingProducts, productsLoaded } = get();
+    if (!force && (loadingProducts || productsLoaded)) return;
+
+    set({ loading: true, loadingProducts: true, error: null });
     try {
       // Sin "/" al final: Spring 6 ya no hace match con "/products/"
       const products = await apiFetch<ApiProduct[]>("/products");
-      set({ products: products.map(toProduct), loading: false });
+      set({
+        products: products.map(toProduct),
+        loading: false,
+        loadingProducts: false,
+        productsLoaded: true,
+      });
     } catch (error) {
-      set({ error: errorMessage(error), loading: false });
+      set({
+        error: errorMessage(error),
+        loading: false,
+        loadingProducts: false,
+      });
     }
   },
 
@@ -54,7 +74,6 @@ export const useProductStore = create<ProductState>()((set, get) => ({
         body: data,
         auth: true,
       });
-      // Usamos lo que devuelve el servidor (ya normalizado, con su id real)
       set({ products: [...get().products, toProduct(created)] });
       return { success: true, message: "Producto creado" };
     } catch (error) {
@@ -91,13 +110,25 @@ export const useProductStore = create<ProductState>()((set, get) => ({
   },
 
   // ---------- Categorías ----------
-  fetchCategories: async () => {
-    set({ loading: true, error: null });
+  fetchCategories: async (force = false) => {
+    const { loadingCategories, categoriesLoaded } = get();
+    if (!force && (loadingCategories || categoriesLoaded)) return;
+
+    set({ loading: true, loadingCategories: true, error: null });
     try {
       const categories = await apiFetch<Category[]>("/categories");
-      set({ categories, loading: false });
+      set({
+        categories,
+        loading: false,
+        loadingCategories: false,
+        categoriesLoaded: true,
+      });
     } catch (error) {
-      set({ error: errorMessage(error), loading: false });
+      set({
+        error: errorMessage(error),
+        loading: false,
+        loadingCategories: false,
+      });
     }
   },
 

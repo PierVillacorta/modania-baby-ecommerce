@@ -1,5 +1,4 @@
 import { Link, NavLink } from "react-router-dom";
-import logo from "/logo.jpeg";
 import { useAuthStore } from "../store/authStore";
 import { useCartStore } from "../store/cartStore";
 
@@ -32,7 +31,7 @@ export const Navbar = () => {
         <Link to="/" className="flex items-center gap-2.5 group shrink-0">
           <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-crema shadow-xs bg-crema shrink-0">
             <img
-              src={logo}
+              src="/logo.jpeg"
               alt="Modania Baby"
               className="w-full h-full object-cover object-top scale-125 group-hover:scale-135 transition-transform duration-300"
             />

@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import logo from "/logo.jpeg";
 
 export const Footer = () => {
 
@@ -15,7 +14,7 @@ export const Footer = () => {
           <Link to="/" className="flex items-center gap-3 group">
             <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-crema shadow-xs bg-crema shrink-0">
               <img
-                src={logo}
+                src="/logo.jpeg"
                 alt="Modania Baby"
                 className="w-full h-full object-cover object-center"
               />

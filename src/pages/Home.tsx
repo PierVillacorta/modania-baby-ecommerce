@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import ProductCard from "../components/ProductCard";
 import { useProductStore } from "../store/productStore";
 import { Loading } from "../components/Loading";
-import logo from "/logo.jpeg";
 
 export const Home = () => {
   const { products, error, fetchProducts, loading } = useProductStore();
@@ -47,7 +46,7 @@ export const Home = () => {
           {/* Imagen principal de la tienda */}
           <div className="w-56 h-56 md:w-72 md:h-72 rounded-full overflow-hidden border-4 border-crema shadow-md bg-crema shrink-0">
             <img
-              src={logo}
+              src="/logo.jpeg"
               alt="Modania Baby Tienda Online"
               className="w-full h-full object-cover object-top scale-110"
             />
